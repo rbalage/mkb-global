@@ -87,4 +87,4 @@ input loop within a second. Tests cover the parser, routes, JSON shape, ranges a
 | W1 | ✅ HTTP server module + request parser + `/api/version`, `/api/state`, read-only dashboard |
 | W2 | ✅ `/api/config` read/write, range/type validation, atomic save, hot apply |
 | W3 | `/api/bindings` list/save with schema validation |
-| W4 | UI: dashboard, aim sliders, key capture, profile import/export |
+| W4 | 🟡 dashboard + aim sliders (incl. smoothing) done; key capture and profile import/export next |

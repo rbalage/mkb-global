@@ -37,7 +37,53 @@ void mouse_cfg_defaults(mouse_cfg_t *cfg)
     cfg->curve = 1.0f;
     cfg->deadzone_counts = 0.5f;
     cfg->max_step = 127.0f;
+    cfg->smoothing = 0.6f;
     cfg->invert_y = false;
+}
+
+static void compute_target(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
+                           float *tx, float *ty, bool *moved)
+{
+    float dx = acc->ax;
+    float dy = cfg->invert_y ? -acc->ay : acc->ay;
+    acc->ax = 0.0f;
+    acc->ay = 0.0f;
+
+    float mag = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    if (mag <= 0.0f || mag < cfg->deadzone_counts) {
+        *tx = 0.0f;
+        *ty = 0.0f;
+        *moved = false;
+        return;
+    }
+
+    float scale = cfg->sensitivity * (ads ? cfg->ads_multiplier : 1.0f);
+    float max_step = clampf(cfg->max_step, 1.0f, 127.0f);
+
+    *tx = shape(clampf((dx * scale) / max_step, -1.0f, 1.0f), cfg->curve) * max_step;
+    *ty = shape(clampf((dy * scale) / max_step, -1.0f, 1.0f), cfg->curve) * max_step;
+    *moved = true;
+}
+
+void mouse_step_smooth(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
+                       mouse_smooth_t *st, uint8_t *out_x, uint8_t *out_y)
+{
+    float tx = 0.0f, ty = 0.0f;
+    bool moved = false;
+    compute_target(acc, cfg, ads, &tx, &ty, &moved);
+
+    float s = clampf(cfg->smoothing, 0.0f, 1.0f);
+    float alpha = (0.9f - 0.6f * s) * (moved ? 1.0f : 0.55f); /* release is gentler */
+    if (alpha < 0.05f) alpha = 0.05f;
+
+    st->x += (tx - st->x) * alpha;
+    st->y += (ty - st->y) * alpha;
+
+    if (!moved && (st->x < 0.35f && st->x > -0.35f)) st->x = 0.0f;
+    if (!moved && (st->y < 0.35f && st->y > -0.35f)) st->y = 0.0f;
+
+    *out_x = (uint8_t)(128 + round_i8(st->x));
+    *out_y = (uint8_t)(128 + round_i8(st->y));
 }
 
 void mouse_step(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,

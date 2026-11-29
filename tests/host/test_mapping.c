@@ -144,6 +144,38 @@ static int test_left_stick(void)
     return 0;
 }
 
+static int test_smoothing(void)
+{
+    mouse_cfg_t cfg;
+    mouse_cfg_defaults(&cfg);
+    cfg.max_step = 127.0f;
+
+    uint8_t x, y;
+    mouse_smooth_t snap = { 0 };
+    mouse_smooth_t glide = { 0 };
+
+    cfg.smoothing = 0.0f;
+    mouse_acc_t a = { .ax = 40.0f };
+    mouse_step_smooth(&a, &cfg, false, &snap, &x, &y);
+    int snappy = (int)x - 128;
+
+    cfg.smoothing = 1.0f;
+    mouse_acc_t b = { .ax = 40.0f };
+    mouse_step_smooth(&b, &cfg, false, &glide, &x, &y);
+    int smoothed = (int)x - 128;
+
+    CHECK(snappy > 0);
+    CHECK(smoothed > 0);
+    CHECK(snappy > smoothed);          /* heavy smoothing reacts later */
+    CHECK(snap.x > glide.x);
+
+    /* a released stick must glide back and settle exactly on centre */
+    mouse_acc_t rest = { 0 };
+    for (int i = 0; i < 80; i++) mouse_step_smooth(&rest, &cfg, false, &glide, &x, &y);
+    CHECK(x == 128 && y == 128);
+    return 0;
+}
+
 int main(void)
 {
     if (test_defaults()) return 1;
@@ -155,6 +187,7 @@ int main(void)
     if (test_invert_y()) return 1;
     if (test_buttons()) return 1;
     if (test_left_stick()) return 1;
+    if (test_smoothing()) return 1;
     printf("test_mapping: OK\n");
     return 0;
 }

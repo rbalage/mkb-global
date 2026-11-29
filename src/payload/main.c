@@ -36,7 +36,7 @@
 
 #define LOG_DIR  "/data/mkb"
 #define MODE_PATH LOG_DIR "/mode"
-#define FRAME_MS 16 /* ~60 Hz */
+#define FRAME_MS 8 /* ~125 Hz injection */
 
 static void sleep_ms(unsigned ms)
 {
@@ -162,9 +162,9 @@ static int mode_vpad_press(const char *arg)
     pad_input_t in = pad_input_neutral();
     in.buttons = btn;
     log_info("pressing 0x%05x for 200 ms", btn);
-    for (int f = 0; f < 12; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
+    for (int f = 0; f < 25; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
     in.buttons = 0;
-    for (int f = 0; f < 12; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
+    for (int f = 0; f < 25; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
 
     vpad_destroy(pad);
     vpad_shutdown();
@@ -368,6 +368,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     hid_kbd_state_t kst;
     memset(&kst, 0, sizeof(kst));
     mouse_acc_t acc = { 0 };
+    mouse_smooth_t msmooth = { 0 };
     uint8_t mouse_buttons = 0;
 
     bool vehicle_mode = false;   /* V toggles: WASD = drive, mouse = aim/fire */
@@ -375,7 +376,6 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
     pad_input_t in = pad_input_neutral();
     unsigned frames = 0, reports = 0, submit_fail = 0;
-    int tick = 0;
     time_t start = time(NULL), last_stats = start;
 
     while (!g_stop) {
@@ -412,12 +412,13 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (!got) break;
         }
 
-        /* ---- submit every other tick (~60 Hz) ----------------------------- */
-        if (++tick % 2 == 0) {
+        /* ---- submit every tick (~125 Hz) ---------------------------------- */
+        {
             /* V toggles vehicle mode (edge triggered) */
             bool v_now = key_down(kst.keys, 0x19);
             if (v_now && !prev_v) {
                 vehicle_mode = !vehicle_mode;
+                msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
                 log_info("run: vehicle mode %s", vehicle_mode ? "ON" : "OFF");
             }
@@ -451,6 +452,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L1; /* holster */
 
                 acc.ax = acc.ay = 0.0f;
+                msmooth.x = msmooth.y = 0.0f;
                 in.right_x = 128;
                 in.right_y = 128;
             } else {
@@ -464,7 +466,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }  /* middle click */
 
                 mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
-                mouse_step(&acc, &cfg, ads, &in.right_x, &in.right_y);
+                mouse_step_smooth(&acc, &cfg, ads, &msmooth, &in.right_x, &in.right_y);
             }
 
             in.buttons = guards_filter(&guard, buttons, FRAME_MS);

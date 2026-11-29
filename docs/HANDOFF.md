@@ -36,6 +36,12 @@
    sprint.
 4. The HID descriptor parser is tested but not yet wired to the transport.
 
+## Camera feel
+
+Right-stick output is filtered with an attack/release curve (`mouse.smoothing`, default 0.6) and
+injected at 125 Hz. A frame without new mouse reports no longer snaps the stick to centre — that
+was the main source of the "robotic" feel.
+
 ## Next step
 
 v0.3 W3: `/api/bindings` (list/save JSON profiles, schema validation), then W4: key capture

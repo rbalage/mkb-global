@@ -39,7 +39,7 @@ interface exists.
 | USB mouse/keyboard input over `ugen` (multi-endpoint, allow-list) | ✅ |
 | Keyboard + mouse decoders (boot protocol and dongle layouts) | ✅ |
 | HID report-descriptor parser | ✅ |
-| Mouse aim: sensitivity, ADS multiplier, curve, deadzone | ✅ |
+| Mouse aim: sensitivity, ADS multiplier, curve, deadzone, attack/release smoothing | ✅ |
 | WASD movement, key bindings, modifier bindings | ✅ |
 | Vehicle mode (throttle/brake/steer, drive-by aim/fire) | 🟡 **temporary** manual toggle (`V`) — automatic detection in progress |
 | Per-title profiles + hot reload | ✅ |
@@ -84,7 +84,7 @@ before upload.
 | Input | Pad |
 |---|---|
 | WASD | left stick |
-| Mouse | right stick |
+| Mouse | right stick (125 Hz injection, smoothed) |
 | Left / right / middle click | R2 (fire) / L2 (aim) / L1 (loadout) |
 | Space · E · F · C | Cross · Square · Triangle · R1 |
 | Shift · Ctrl | L3 (sprint) · Circle (crouch) |

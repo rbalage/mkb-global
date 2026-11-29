@@ -17,6 +17,7 @@ typedef struct {
     float curve;          /* 1.0 linear … 3.0 strong acceleration */
     float deadzone_counts;/* ignore accumulated movement below this */
     float max_step;       /* max stick deflection change per frame (0..127) */
+    float smoothing;      /* 0 = snappy, 1 = heavy glide (0..1) */
     bool  invert_y;
 } mouse_cfg_t;
 
@@ -25,15 +26,25 @@ typedef struct {
 } mouse_acc_t;
 
 typedef struct {
+    float x, y;           /* smoothed stick deflection in units, 0 = centre */
+} mouse_smooth_t;
+
+typedef struct {
     uint8_t  usage;       /* HID keyboard usage id */
     uint32_t button;      /* PAD_BUTTON_* */
 } key_bind_t;
 
 void mouse_cfg_defaults(mouse_cfg_t *cfg);
 
-/* Applies one frame: consumes the accumulator, writes stick values (0..255). */
+/* Applies one frame: consumes the accumulator, writes stick values (0..255).
+ * Stateless: a frame without movement snaps back to centre. */
 void mouse_step(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
                 uint8_t *out_x, uint8_t *out_y);
+
+/* Same, but with an attack/release filter so the stick glides instead of
+ * snapping. Use this in the payload loop. */
+void mouse_step_smooth(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
+                       mouse_smooth_t *st, uint8_t *out_x, uint8_t *out_y);
 
 /* Builds a button bitmask from the 6-key rollover array + modifier byte. */
 uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
