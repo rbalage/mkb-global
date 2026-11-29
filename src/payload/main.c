@@ -277,14 +277,24 @@ static bool key_down(const uint8_t keys[6], uint8_t usage)
     return false;
 }
 
+static long long boot_id(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (long long)time(NULL) - (long long)ts.tv_sec;
+}
+
 static int acquire_instance_lock(void)
 {
     int fd = open(LOCK_PATH, O_CREAT | O_EXCL | O_WRONLY, 0666);
     if (fd < 0) {
-        FILE *fp = fopen(LOCK_PATH, "r");
         long pid = 0;
-        if (fp) { if (fscanf(fp, "%ld", &pid) != 1) pid = 0; fclose(fp); }
-        if (pid > 0 && kill((pid_t)pid, 0) == 0) {
+        long long bid = 0;
+        FILE *fp = fopen(LOCK_PATH, "r");
+        if (fp) { if (fscanf(fp, "%ld %lld", &pid, &bid) != 2) pid = 0; fclose(fp); }
+
+        bool same_boot = (bid == boot_id());
+        if (pid > 0 && same_boot && kill((pid_t)pid, 0) == 0) {
             log_err("another instance is running (pid=%ld) — stop it first", pid);
             return -1;
         }
@@ -293,9 +303,9 @@ static int acquire_instance_lock(void)
     }
     if (fd < 0) return -1;
 
-    char pidbuf[32];
-    int n = snprintf(pidbuf, sizeof(pidbuf), "%ld\n", (long)getpid());
-    if (n > 0 && write(fd, pidbuf, (size_t)n) < 0) { /* best effort */ }
+    char buf[64];
+    int n = snprintf(buf, sizeof(buf), "%ld %lld\n", (long)getpid(), boot_id());
+    if (n > 0 && write(fd, buf, (size_t)n) < 0) { /* best effort */ }
     close(fd);
     return 0;
 }
