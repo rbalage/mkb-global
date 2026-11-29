@@ -296,22 +296,31 @@ static int mode_run(const char *config_path, const char *secs_arg)
     else apply_mouse_profile(&cfg, NULL, NULL);
 
     usb_dev_t devs[USB_MAX_DEVICES];
-    int n = usb_scan(devs, USB_MAX_DEVICES);
-    if (n < 0) { log_err("usb_scan failed: %d", n); return 1; }
-
     usb_dev_t *kbd = NULL, *ms = NULL;
-    for (int i = 0; i < n; i++) {
-        if (!kbd && kbspec && usb_vidpid_matches(kbspec, devs[i].vid, devs[i].pid)) {
-            if (usb_open(&devs[i]) == 0) kbd = &devs[i];
-            continue;
+
+    /* After a previous run the dongles may re-enumerate; retry a few times. */
+    for (int attempt = 0; attempt < 3 && !kbd && !ms; attempt++) {
+        int n = usb_scan(devs, USB_MAX_DEVICES);
+        if (n < 0) { log_err("usb_scan failed: %d", n); return 1; }
+
+        for (int i = 0; i < n; i++) {
+            if (!kbd && kbspec && usb_vidpid_matches(kbspec, devs[i].vid, devs[i].pid)) {
+                if (usb_open(&devs[i]) == 0) kbd = &devs[i];
+                continue;
+            }
+            if (!ms && mspec && usb_vidpid_matches(mspec, devs[i].vid, devs[i].pid)) {
+                if (usb_open(&devs[i]) == 0) ms = &devs[i];
+            }
         }
-        if (!ms && mspec && usb_vidpid_matches(mspec, devs[i].vid, devs[i].pid)) {
-            if (usb_open(&devs[i]) == 0) ms = &devs[i];
+
+        if (!kbd && !ms && attempt < 2) {
+            log_warn("run: no device opened yet, retrying in 500 ms");
+            sleep_ms(500);
         }
     }
 
     if (!kbd && !ms) {
-        log_err("run: no allow-listed device found");
+        log_err("run: no allow-listed device found — replug the dongles and retry");
         return 1;
     }
 
