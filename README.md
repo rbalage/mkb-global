@@ -39,7 +39,7 @@ interface exists.
 | USB mouse/keyboard input over `ugen` (multi-endpoint, allow-list) | ✅ |
 | Keyboard + mouse decoders (boot protocol and dongle layouts) | ✅ |
 | HID report-descriptor parser | ✅ |
-| Mouse aim: sensitivity, ADS multiplier, curve, deadzone, attack/release smoothing | ✅ |
+| Mouse aim: velocity model (fps-independent), radial shaping, ADS, dead zone, smoothing, vertical ratio | ✅ |
 | WASD movement, key bindings, modifier bindings | ✅ |
 | Vehicle mode (throttle/brake/steer, mouse look) | ✅ manual (`V`) and **automatic** for GTA VI (experimental) |
 | Per-title profiles + hot reload | ✅ |
@@ -102,7 +102,9 @@ PS5_IP=<console-ip> ./scripts/fetch-logs.sh
 ```
 
 On the console, `mkb.elf` reads its mode from `/data/mkb/mode` (a payload loader cannot pass
-arguments), for example `run 900` or `vpad-test`. Step-by-step: [`docs/FIRST-RUN.md`](docs/FIRST-RUN.md).
+arguments), for example `run 900` or `vpad-test`. It can also be dropped into Payload Manager as a
+local payload (`/data/pldmgr/payloads/local/mkb-global/`). Step-by-step:
+[`docs/FIRST-RUN.md`](docs/FIRST-RUN.md).
 
 Run the tests without any console:
 

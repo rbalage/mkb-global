@@ -52,6 +52,13 @@ Right-stick output is filtered with an attack/release curve (`mouse.smoothing`, 
 injected at 125 Hz. A frame without new mouse reports no longer snaps the stick to centre — that
 was the main source of the "robotic" feel.
 
+## Launching after a reboot
+
+The payload is installed as a Payload Manager local slot:
+`/data/pldmgr/payloads/local/mkb-global/{mkb.elf,meta.json}` → appears as **mkb-global** in the
+local payload list. Its behaviour comes from `/data/mkb/mode` (`run` = until stopped) and
+`/data/mkb/config.ini`; both survive reboots. No `elfldr` needed.
+
 ## Next step
 
 v0.3 W3: `/api/bindings` (list/save JSON profiles, schema validation), then W4: key capture

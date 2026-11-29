@@ -15,6 +15,7 @@ void apply_mouse_profile(mouse_cfg_t *cfg, const cfg_t *file, const char *title_
     cfg->deadzone_counts= cfg_float(file, "mouse", "deadzone", cfg->deadzone_counts);
     cfg->max_step       = cfg_float(file, "mouse", "max_step", cfg->max_step);
     cfg->smoothing      = cfg_float(file, "mouse", "smoothing", cfg->smoothing);
+    cfg->y_ratio        = cfg_float(file, "mouse", "y_ratio", cfg->y_ratio);
     cfg->invert_y       = cfg_bool(file, "mouse", "invert_y", cfg->invert_y);
 
     const cfg_section_t *p = cfg_profile(file, title_id);
@@ -26,4 +27,5 @@ void apply_mouse_profile(mouse_cfg_t *cfg, const cfg_t *file, const char *title_
     cfg->deadzone_counts= cfg_section_float(p, "deadzone", cfg->deadzone_counts);
     cfg->max_step       = cfg_section_float(p, "max_step", cfg->max_step);
     cfg->smoothing      = cfg_section_float(p, "smoothing", cfg->smoothing);
+    cfg->y_ratio        = cfg_section_float(p, "y_ratio", cfg->y_ratio);
 }

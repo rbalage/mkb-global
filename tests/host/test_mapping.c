@@ -176,6 +176,42 @@ static int test_smoothing(void)
     return 0;
 }
 
+static int test_velocity(void)
+{
+    mouse_cfg_t cfg;
+    mouse_cfg_defaults(&cfg);
+    cfg.smoothing = 0.0f;      /* most responsive */
+    cfg.deadzone_counts = 0.0f;
+
+    uint8_t x, y;
+    mouse_smooth_t st = { 0 };
+    mouse_acc_t a = { .ax = 16.0f };  /* 1 count/ms over 16 ms */
+    mouse_step_velocity(&a, &cfg, false, 16.0f, &st, &x, &y);
+    int right = (int)x - 128;
+    CHECK(right > 20 && right < 127);
+    CHECK(y == 128);
+
+    /* same total motion in a longer frame is slower per-ms */
+    mouse_smooth_t st2 = { 0 };
+    mouse_acc_t b = { .ax = 16.0f };
+    mouse_step_velocity(&b, &cfg, false, 32.0f, &st2, &x, &y);
+    int right_slow = (int)x - 128;
+    CHECK(right_slow < right);
+
+    /* radial shaping: a diagonal keeps its direction and a sane magnitude */
+    mouse_smooth_t st3 = { 0 };
+    mouse_acc_t c = { .ax = 16.0f, .ay = 16.0f };
+    mouse_step_velocity(&c, &cfg, false, 16.0f, &st3, &x, &y);
+    CHECK(x > 128 && y > 128);
+    CHECK(((int)x - 128) > 10 && ((int)y - 128) > 10);
+
+    /* releasing glides back to centre */
+    mouse_acc_t rest = { 0 };
+    for (int i = 0; i < 120; i++) mouse_step_velocity(&rest, &cfg, false, 16.0f, &st3, &x, &y);
+    CHECK(x == 128 && y == 128);
+    return 0;
+}
+
 int main(void)
 {
     if (test_defaults()) return 1;
@@ -188,6 +224,7 @@ int main(void)
     if (test_buttons()) return 1;
     if (test_left_stick()) return 1;
     if (test_smoothing()) return 1;
+    if (test_velocity()) return 1;
     printf("test_mapping: OK\n");
     return 0;
 }

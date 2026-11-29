@@ -38,6 +38,7 @@ void mouse_cfg_defaults(mouse_cfg_t *cfg)
     cfg->deadzone_counts = 0.5f;
     cfg->max_step = 127.0f;
     cfg->smoothing = 0.6f;
+    cfg->y_ratio = 100.0f;
     cfg->invert_y = false;
 }
 
@@ -162,4 +163,85 @@ uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
         }
     }
     return buttons;
+}
+
+
+/* ---- velocity model ----------------------------------------------------- */
+
+static uint32_t isqrt32(uint32_t v)
+{
+    uint32_t r = 0, bit = 1u << 30;
+    while (bit > v) bit >>= 2;
+    while (bit) {
+        if (v >= r + bit) { v -= r + bit; r = (r >> 1) + bit; }
+        else r >>= 1;
+        bit >>= 2;
+    }
+    return r;
+}
+
+void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
+                         float dt_ms, mouse_smooth_t *st,
+                         uint8_t *out_x, uint8_t *out_y)
+{
+    float dx = acc->ax;
+    float dy = cfg->invert_y ? -acc->ay : acc->ay;
+    acc->ax = 0.0f;
+    acc->ay = 0.0f;
+
+    if (dt_ms <= 0.0f) dt_ms = 16.0f;
+
+    /* counts per millisecond */
+    float vx = dx / dt_ms;
+    float vy = dy / dt_ms * clampf(cfg->y_ratio, 20.0f, 300.0f) / 100.0f;
+
+    float mag = (vx < 0 ? -vx : vx) + (vy < 0 ? -vy : vy);
+    if (mag < cfg->deadzone_counts * 0.001f || mag <= 0.0f) {
+        /* no movement: glide back to centre */
+        float s = clampf(cfg->smoothing, 0.0f, 1.0f);
+        float alpha = (0.9f - 0.6f * s) * 0.55f;
+        if (alpha < 0.05f) alpha = 0.05f;
+        st->x += (0.0f - st->x) * alpha;
+        st->y += (0.0f - st->y) * alpha;
+        if (st->x < 0.35f && st->x > -0.35f) st->x = 0.0f;
+        if (st->y < 0.35f && st->y > -0.35f) st->y = 0.0f;
+        *out_x = (uint8_t)(128 + round_i8(st->x));
+        *out_y = (uint8_t)(128 + round_i8(st->y));
+        return;
+    }
+
+    /* stick units: 16 units per (count/ms) per sensitivity step */
+    float scale = cfg->sensitivity * (ads ? cfg->ads_multiplier : 1.0f) * 16.0f;
+    float sx = vx * scale;
+    float sy = vy * scale;
+
+    /* radial magnitude, dead-zone lift and optional low-speed curve */
+    uint32_t m2 = (uint32_t)(sx * sx + sy * sy);
+    float m = (float)isqrt32(m2);
+    if (m < 1.0f) m = 1.0f;
+
+    float dz = clampf(cfg->deadzone_counts, 0.0f, 40.0f);
+    float mn = m;
+    if (mn > 127.0f) mn = 127.0f;
+
+    float shaped = mn;
+    if (cfg->curve > 0.0f) {
+        /* blend toward sqrt for fine control at low speed */
+        float sq = (float)isqrt32((uint32_t)(mn * 127.0f));
+        shaped = mn + (sq - mn) * clampf((cfg->curve - 1.0f) / 2.0f, 0.0f, 1.0f);
+    }
+
+    float out_mag = dz + shaped * (127.0f - dz) / 127.0f;
+    float tx = sx / m * out_mag;
+    float ty = sy / m * out_mag;
+
+    float s = clampf(cfg->smoothing, 0.0f, 1.0f);
+    float alpha = 0.9f - 0.6f * s;
+    if (alpha < 0.05f) alpha = 0.05f;
+
+    st->x += (tx - st->x) * alpha;
+    st->y += (ty - st->y) * alpha;
+
+    *out_x = (uint8_t)(128 + round_i8(st->x));
+    *out_y = (uint8_t)(128 + round_i8(st->y));
 }

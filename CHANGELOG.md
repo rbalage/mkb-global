@@ -15,7 +15,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - HTTP server module with a request parser, JSON escaping and host tests
 - Configuration API: `GET/PUT /api/config` with type/range validation, atomic save and hot apply
 - Dashboard: smoothed stick animation (8 Hz polling interpolated at 60 fps)
-- Aim smoothing: attack/release filter on the right stick (`mouse.smoothing`, 0–1)
+- Aim: velocity-based model (counts/ms, frame-rate independent), radial stick shaping with a
+  dead-zone lift, vertical ratio (`mouse.y_ratio`), attack/release filter (`mouse.smoothing`)
+- Payload Manager local slot installer (`/data/pldmgr/payloads/local/mkb-global/`)
 - Injection rate raised to 125 Hz (8 ms) to reduce sampling jitter
 
 ### Planned

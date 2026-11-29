@@ -542,7 +542,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 ads = false;
                 if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L3; /* middle = horn */
 
-                mouse_step_smooth(&acc, &cfg, false, &msmooth, &in.right_x, &in.right_y);
+                mouse_step_velocity(&acc, &cfg, false, (float)FRAME_MS, &msmooth, &in.right_x, &in.right_y);
             } else {
                 buttons = mapping_buttons(kst.keys, kst.modifiers,
                                           k_default_binds,
@@ -554,7 +554,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }  /* middle click */
 
                 mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
-                mouse_step_smooth(&acc, &cfg, ads, &msmooth, &in.right_x, &in.right_y);
+                mouse_step_velocity(&acc, &cfg, ads, (float)FRAME_MS, &msmooth, &in.right_x, &in.right_y);
             }
 
             in.buttons = guards_filter(&guard, buttons, FRAME_MS);

@@ -75,6 +75,9 @@ static const char k_index_html[] =
     "<div class=\"row\"><span class=\"k\">Max step</span>"
     "<span><input id=\"max_step\" type=\"range\" min=\"1\" max=\"127\" step=\"1\">"
     "<span class=\"val\" id=\"v_max_step\">–</span></span></div>"
+    "<div class=\"row\"><span class=\"k\">Vertical ratio %</span>"
+    "<span><input id=\"y_ratio\" type=\"range\" min=\"20\" max=\"300\" step=\"5\">"
+    "<span class=\"val\" id=\"v_y_ratio\">–</span></span></div>"
     "<div class=\"row\"><span class=\"k\">Smoothing</span>"
     "<span><input id=\"smoothing\" type=\"range\" min=\"0\" max=\"1\" step=\"0.05\">"
     "<span class=\"val\" id=\"v_smoothing\">–</span></span></div>"
@@ -85,7 +88,7 @@ static const char k_index_html[] =
     "const names=[['cross',0x4000],['circle',0x2000],['square',0x8000],['triangle',0x1000],"
     "['up',0x10],['down',0x40],['left',0x80],['right',0x20],['l1',0x400],['r1',0x800],"
     "['l2',0x100],['r2',0x200],['l3',2],['r3',4],['options',8],['touchpad',0x100000]];"
-    "const keys=['sensitivity','ads_multiplier','curve','deadzone','max_step','smoothing'];"
+    "const keys=['sensitivity','ads_multiplier','curve','deadzone','max_step','smoothing','y_ratio'];"
     "const T=new URLSearchParams(location.search).get('token')||'';"
     "const el=id=>document.getElementById(id);"
     "const q=p=>p+(p.includes('?')?'&':'?')+'token='+encodeURIComponent(T);"
@@ -137,6 +140,7 @@ static const cfg_spec_t k_specs[] = {
     { "mouse.deadzone",       SPEC_FLOAT, 0.0, 8.0,   0.5 },
     { "mouse.max_step",       SPEC_FLOAT, 1.0, 127.0, 127 },
     { "mouse.smoothing",      SPEC_FLOAT, 0.0, 1.0,   0.6 },
+    { "mouse.y_ratio",        SPEC_FLOAT, 20.0, 300.0, 100 },
     { "mouse.invert_y",       SPEC_BOOL,  0.0, 1.0,   0 },
     { "safety.max_hold_ms",   SPEC_INT,   0,   60000, 20000 },
     { "safety.fail_limit",    SPEC_INT,   0,   10,    3 },
