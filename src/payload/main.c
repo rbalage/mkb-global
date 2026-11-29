@@ -284,6 +284,12 @@ static long long boot_id(void)
     return (long long)time(NULL) - (long long)ts.tv_sec;
 }
 
+static void mode_reset_to_run(void)
+{
+    FILE *fp = fopen(MODE_PATH, "w");
+    if (fp) { fputs("run\n", fp); fclose(fp); }
+}
+
 static int acquire_instance_lock(void)
 {
     int fd = open(LOCK_PATH, O_CREAT | O_EXCL | O_WRONLY, 0666);
@@ -609,6 +615,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 if (fgets(line, sizeof(line), mf) && strncmp(line, "stop", 4) == 0) {
                     log_info("run: stop requested via mode file");
                     fclose(mf);
+                    mode_reset_to_run();   /* next launch starts normally */
                     break;
                 }
                 fclose(mf);
@@ -702,6 +709,11 @@ static int dispatch(const char *mode, const char *arg, const char *config_path,
     if (!strcmp(mode, "vpad-press")) return mode_vpad_press(arg);
     if (!strcmp(mode, "hid-probe")) return mode_hid_probe(config_path, arg);
     if (!strcmp(mode, "run")) return mode_run(config_path, arg);
+    if (!strcmp(mode, "stop")) {
+        log_info("stop requested; resetting the mode file to run");
+        mode_reset_to_run();
+        return mode_cleanup();
+    }
     if (!strcmp(mode, "cleanup")) return mode_cleanup();
 
     log_err("unknown mode: %s", mode);
