@@ -23,7 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   instead of returning to centre; the left stick mirrors it (GTA VI hotwiring). Configurable in
   `[analog]`, hot-reloads, shown as `analog` in the dashboard. A noise gate plus a settle lock
   keeps the right stick perfectly still while a meter fills; the left stick is independent
-  (WASD coarse, arrows fine) because GTA VI picks a separate spot for each stick
+  (WASD coarse, arrows fine) because GTA VI picks a separate spot for each stick. The default
+  gain is deliberately low (0.10) so a normal mouse movement can reach the target ring instead
+  of pinning the stick to the rim
 
 ### Changed
 - Physical controllers must be off while using mouse + keyboard (documented; the virtual pad is

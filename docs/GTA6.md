@@ -63,13 +63,13 @@ Tuning (`[analog]` in `config.ini`, hot-reloads):
 [analog]
 enabled = 1
 key = lalt      # lalt, ralt, alt (either), f7, f8, caps, none
-gain = 0.45     # stick units per mouse count (higher = less mouse travel)
-max = 110       # radius limit; lower it if you overshoot the arc
+gain = 0.10     # stick units per mouse count (low = fine control)
+max = 127       # radius limit in stick units
 gate = 3        # per-frame movement below this is treated as noise
 settle_ms = 160 # still for this long -> the position locks
-unlock = 12     # one-frame flick that releases the lock (lower = easier to adjust)
-step = 4        # arrow-key fine nudge in stick units
-rate = 120      # WASD coarse speed for the left stick (units/second)
+unlock = 20     # one-frame flick that releases the lock (lower = easier to adjust)
+step = 2        # arrow-key fine nudge in stick units
+rate = 60       # WASD coarse speed for the left stick (units/second)
 mirror = 0      # 0 = independent sticks, 1 = left mirrors the right, 2 = both axes
 ```
 

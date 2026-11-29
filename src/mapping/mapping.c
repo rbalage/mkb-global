@@ -250,11 +250,11 @@ void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
 
 void mouse_hold_defaults(mouse_hold_cfg_t *c)
 {
-    c->gain = 0.45f;
-    c->max_units = 110.0f;
+    c->gain = 0.10f;      /* ~1100 counts for full deflection: usable in mini-games */
+    c->max_units = 127.0f;
     c->gate = 3.0f;
     c->settle_ms = 160.0f;
-    c->unlock = 12.0f;
+    c->unlock = 20.0f;
 }
 
 void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg,

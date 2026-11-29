@@ -218,6 +218,8 @@ static int test_hold(void)
     mouse_cfg_defaults(&cfg);
     mouse_hold_cfg_t hc;
     mouse_hold_defaults(&hc);
+    CHECK(hc.gain <= 0.15f);      /* default must be fine enough for mini-games */
+    hc.gain = 0.5f;               /* fixed gain keeps the maths below readable */
 
     uint8_t x, y;
     mouse_hold_t h = { 0 };
@@ -262,7 +264,7 @@ static int test_hold(void)
         mouse_step_hold(&big, &cfg, &hc, 8.0f, true, &h, &x, &y);
     }
     float dx = (float)((int)x - 128), dy = (float)((int)y - 128);
-    CHECK(dx * dx + dy * dy <= 111.0f * 111.0f);
+    CHECK(dx * dx + dy * dy <= 128.0f * 128.0f);
 
     /* Keyboard nudge: exact step, releases the lock. */
     mouse_hold_t h2 = { 0 };
@@ -270,7 +272,7 @@ static int test_hold(void)
     CHECK(x == 133 && y == 133);
     CHECK(h2.locked == false);
     mouse_hold_nudge(&h2, &hc, 500.0f, 0.0f, &x, &y);
-    CHECK((int)x - 128 <= 111);
+    CHECK((int)x - 128 <= 127);
 
     /* Release recentres. */
     for (int i = 0; i < 40; i++)
