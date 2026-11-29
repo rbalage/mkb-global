@@ -293,7 +293,9 @@ static int acquire_instance_lock(void)
     }
     if (fd < 0) return -1;
 
-    dprintf(fd, "%ld\n", (long)getpid());
+    char pidbuf[32];
+    int n = snprintf(pidbuf, sizeof(pidbuf), "%ld\n", (long)getpid());
+    if (n > 0 && write(fd, pidbuf, (size_t)n) < 0) { /* best effort */ }
     close(fd);
     return 0;
 }
