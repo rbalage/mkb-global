@@ -468,7 +468,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
         hcfg.unlock    = cfg_float(&file, "analog", "unlock", hcfg.unlock);
     }
     float analog_step = have_cfg ? cfg_float(&file, "analog", "step", 2.0f) : 2.0f;
-    float analog_rate = have_cfg ? cfg_float(&file, "analog", "rate", 60.0f) : 60.0f;
+    float analog_rate = have_cfg ? cfg_float(&file, "analog", "rate", 120.0f) : 120.0f;
     int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 0) : 0;
     const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "lalt") : "lalt";
     uint8_t analog_mod = 0, analog_usage = 0;

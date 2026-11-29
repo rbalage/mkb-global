@@ -69,7 +69,7 @@ gate = 3        # per-frame movement below this is treated as noise
 settle_ms = 160 # still for this long -> the position locks
 unlock = 20     # one-frame flick that releases the lock (lower = easier to adjust)
 step = 2        # arrow-key fine nudge in stick units
-rate = 60       # WASD coarse speed for the left stick (units/second)
+rate = 120      # WASD coarse speed for the left stick (units/second)
 mirror = 0      # 0 = independent sticks, 1 = left mirrors the right, 2 = both axes
 ```
 
