@@ -66,7 +66,9 @@ local payload list. Its behaviour comes from `/data/mkb/mode` (`run` = until sto
 
 A velocity model cannot hold a stick position, so GTA VI hotwiring (both sticks held inside an
 arc) was impossible. `[analog]` solves it: hold `Left Alt`, the mouse becomes an absolute stick
-and the left stick mirrors it; release recentres. See `docs/GTA6.md`.
+and the left stick mirrors it; release recentres. A noise gate plus a settle lock freezes the
+position after 160 ms so hand tremor cannot break the contact, and the arrow keys nudge it in
+exact steps. See `docs/GTA6.md`.
 
 ## Next step
 

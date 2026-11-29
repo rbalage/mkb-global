@@ -49,6 +49,10 @@ the mouse stops, and in vehicle mode the left stick is steering only (W/S are th
 
 - the mouse becomes an **absolute** stick: it stays where you leave it, no spring-back;
 - the **left stick mirrors** it, so sweeping the mouse moves both sticks as the game expects;
+- after 160 ms without real movement the position **locks**: hand tremor and 1–3 count sensor
+  noise are ignored, so the contact stays perfectly constant while the meters fill;
+- a deliberate flick releases the lock, and the **arrow keys nudge** the stick in exact steps
+  (`analog.step`, 5 units) without any mouse jitter;
 - release `Left Alt` and everything recentres, normal aiming resumes.
 
 Tuning (`[analog]` in `config.ini`, hot-reloads):
@@ -59,6 +63,10 @@ enabled = 1
 key = lalt      # lalt, ralt, alt (either), f7, f8, caps, none
 gain = 0.45     # stick units per mouse count (higher = less mouse travel)
 max = 110       # radius limit; lower it if you overshoot the arc
+gate = 3        # per-frame movement below this is treated as noise
+settle_ms = 160 # still for this long -> the position locks
+unlock = 12     # one-frame flick that releases the lock (lower = easier to adjust)
+step = 5        # arrow-key nudge in stick units
 mirror = 1      # 1 = mirrored left stick, 2 = mirror both axes, 0 = left stick on WASD
 kb_scale = 0.7  # left stick scale when mirror = 0
 ```

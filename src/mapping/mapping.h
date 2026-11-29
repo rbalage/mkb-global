@@ -54,17 +54,39 @@ void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
                          uint8_t *out_x, uint8_t *out_y);
 
 typedef struct {
+    float gain;       /* stick units per mouse count */
+    float max_units;  /* radius limit */
+    float gate;       /* per-frame movement below this is noise (counts) */
+    float settle_ms;  /* still for this long -> lock the position (0 = off) */
+    float unlock;     /* one-frame movement that releases the lock (counts) */
+} mouse_hold_cfg_t;
+
+typedef struct {
     float x, y;           /* absolute stick position in units, 0 = centre */
+    float pending_x, pending_y; /* sub-gate movement not applied yet */
+    float idle_ms;
+    bool  locked;
 } mouse_hold_t;
+
+void mouse_hold_defaults(mouse_hold_cfg_t *c);
 
 /* Absolute "stick hold" model. Some mini-games need the stick to stay at a
  * position (GTA VI hotwiring, lockpicking, drills), which a velocity model
  * cannot do: the stick would spring back as soon as the mouse stops.
- * While `active`, mouse deltas accumulate into a clamped vector; when the
- * modifier is released the vector glides back to centre. */
-void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg, float gain,
-                     float max_units, bool active, mouse_hold_t *h,
-                     uint8_t *out_x, uint8_t *out_y);
+ *
+ * While `active`, mouse deltas accumulate into a clamped vector. Movement
+ * below `gate` is treated as sensor/hand noise and discarded; after
+ * `settle_ms` without real movement the vector is locked, so the stick is
+ * pixel-stable while a mini-game meter fills. A deliberate flick (>= unlock
+ * counts in one frame) releases the lock. */
+void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg,
+                     const mouse_hold_cfg_t *hc, float dt_ms, bool active,
+                     mouse_hold_t *h, uint8_t *out_x, uint8_t *out_y);
+
+/* Moves a held vector by a fixed amount (keyboard nudge), clamps the radius
+ * and releases the settle lock. */
+void mouse_hold_nudge(mouse_hold_t *h, const mouse_hold_cfg_t *hc,
+                      float dx, float dy, uint8_t *out_x, uint8_t *out_y);
 
 /* Builds a button bitmask from the 6-key rollover array + modifier byte. */
 uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,

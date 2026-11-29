@@ -49,8 +49,8 @@
 | | |
 |---|---|
 | Goal | a stick position can be held still (GTA VI hotwiring) |
-| Steps | start GTA VI → enter an unstarted vehicle → hold `Left Alt` → sweep the mouse → release |
-| Expected | both sticks move together while the key is held and stay put when the mouse stops; dashboard shows `analog`; log `analog stick mode ON/OFF` |
+| Steps | start GTA VI → enter an unstarted vehicle → hold `Left Alt` → sweep the mouse → stop → nudge with the arrow keys → release |
+| Expected | both sticks move together, freeze exactly after ~160 ms (log `locked`), arrows step them, release recentres; dashboard shows `analog` |
 | Evidence | log lines + dashboard state |
 | Rollback | release the key (sticks recentre) |
 

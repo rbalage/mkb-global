@@ -150,6 +150,10 @@ static const cfg_spec_t k_specs[] = {
     { "analog.enabled",       SPEC_BOOL,  0.0, 1.0,   1 },
     { "analog.gain",          SPEC_FLOAT, 0.05, 2.0,  0.45 },
     { "analog.max",           SPEC_FLOAT, 20.0, 127.0, 110 },
+    { "analog.gate",          SPEC_FLOAT, 0.0, 50.0,  3 },
+    { "analog.settle_ms",     SPEC_INT,   0,   2000,  160 },
+    { "analog.unlock",        SPEC_FLOAT, 1.0, 100.0, 12 },
+    { "analog.step",          SPEC_FLOAT, 1.0, 40.0,  5 },
 };
 
 #define SPEC_COUNT (sizeof(k_specs) / sizeof(k_specs[0]))

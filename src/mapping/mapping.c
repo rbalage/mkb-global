@@ -248,21 +248,76 @@ void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
 
 /* ---- absolute hold model (mini-games) ----------------------------------- */
 
-void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg, float gain,
-                     float max_units, bool active, mouse_hold_t *h,
-                     uint8_t *out_x, uint8_t *out_y)
+void mouse_hold_defaults(mouse_hold_cfg_t *c)
+{
+    c->gain = 0.45f;
+    c->max_units = 110.0f;
+    c->gate = 3.0f;
+    c->settle_ms = 160.0f;
+    c->unlock = 12.0f;
+}
+
+void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg,
+                     const mouse_hold_cfg_t *hc, float dt_ms, bool active,
+                     mouse_hold_t *h, uint8_t *out_x, uint8_t *out_y)
 {
     float dx = acc->ax;
     float dy = cfg->invert_y ? -acc->ay : acc->ay;
     acc->ax = 0.0f;
     acc->ay = 0.0f;
 
-    if (active) {
-        if (gain < 0.005f) gain = 0.005f;
-        h->x += dx * gain;
-        h->y += dy * gain;
+    if (!active) {
+        /* released: recentre quickly so normal aiming resumes cleanly */
+        h->x *= 0.45f;
+        h->y *= 0.45f;
+        if (h->x < 0.5f && h->x > -0.5f) h->x = 0.0f;
+        if (h->y < 0.5f && h->y > -0.5f) h->y = 0.0f;
+        h->pending_x = h->pending_y = 0.0f;
+        h->idle_ms = 0.0f;
+        h->locked = false;
+        *out_x = (uint8_t)(128 + round_i8(h->x));
+        *out_y = (uint8_t)(128 + round_i8(h->y));
+        return;
+    }
 
-        float lim = clampf(max_units, 8.0f, 127.0f);
+    if (dt_ms <= 0.0f) dt_ms = 8.0f;
+
+    float mag = (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
+    float gate = hc->gate > 0.0f ? hc->gate : 0.0f;
+
+    if (h->locked) {
+        /* While locked, only a deliberate flick may move the stick: hand
+         * tremor is 1-3 counts, a real movement is much larger. */
+        if (mag < hc->unlock) {
+            h->pending_x = h->pending_y = 0.0f;
+            *out_x = (uint8_t)(128 + round_i8(h->x));
+            *out_y = (uint8_t)(128 + round_i8(h->y));
+            return;
+        }
+        h->locked = false;
+    }
+
+    h->pending_x += dx;
+    h->pending_y += dy;
+
+    float pmag = (h->pending_x < 0 ? -h->pending_x : h->pending_x) +
+                 (h->pending_y < 0 ? -h->pending_y : h->pending_y);
+
+    if (pmag < gate) {
+        /* Below the noise gate: keep the position, count idle time. */
+        h->idle_ms += dt_ms;
+        if (hc->settle_ms > 0.0f && h->idle_ms >= hc->settle_ms) {
+            h->locked = true;
+            h->pending_x = h->pending_y = 0.0f;
+        }
+    } else {
+        float gain = hc->gain < 0.005f ? 0.005f : hc->gain;
+        h->x += h->pending_x * gain;
+        h->y += h->pending_y * gain;
+        h->pending_x = h->pending_y = 0.0f;
+        h->idle_ms = 0.0f;
+
+        float lim = clampf(hc->max_units, 8.0f, 127.0f);
         float m2 = h->x * h->x + h->y * h->y;
         if (m2 > lim * lim) {
             float m = (float)isqrt32((uint32_t)m2);
@@ -270,14 +325,30 @@ void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg, float gain,
             h->x = h->x / m * lim;
             h->y = h->y / m * lim;
         }
-    } else if (h->x != 0.0f || h->y != 0.0f) {
-        /* released: recentre quickly so normal aiming resumes cleanly */
-        h->x *= 0.45f;
-        h->y *= 0.45f;
-        if (h->x < 0.5f && h->x > -0.5f) h->x = 0.0f;
-        if (h->y < 0.5f && h->y > -0.5f) h->y = 0.0f;
     }
 
     *out_x = (uint8_t)(128 + round_i8(h->x));
     *out_y = (uint8_t)(128 + round_i8(h->y));
+}
+
+void mouse_hold_nudge(mouse_hold_t *h, const mouse_hold_cfg_t *hc,
+                      float dx, float dy, uint8_t *out_x, uint8_t *out_y)
+{
+    h->locked = false;
+    h->idle_ms = 0.0f;
+    h->pending_x = h->pending_y = 0.0f;
+    h->x += dx;
+    h->y += dy;
+
+    float lim = clampf(hc->max_units, 8.0f, 127.0f);
+    float m2 = h->x * h->x + h->y * h->y;
+    if (m2 > lim * lim) {
+        float m = (float)isqrt32((uint32_t)m2);
+        if (m < 1.0f) m = 1.0f;
+        h->x = h->x / m * lim;
+        h->y = h->y / m * lim;
+    }
+
+    if (out_x) *out_x = (uint8_t)(128 + round_i8(h->x));
+    if (out_y) *out_y = (uint8_t)(128 + round_i8(h->y));
 }

@@ -277,6 +277,18 @@ static bool key_down(const uint8_t keys[6], uint8_t usage)
     return false;
 }
 
+/* Press once, then auto-repeat after a delay — for keyboard stick nudges. */
+typedef struct { bool prev; long long next_ms; } keyrep_t;
+
+static bool key_repeat(keyrep_t *k, bool down, long long now_ms,
+                       long long delay_ms, long long rate_ms)
+{
+    if (!down) { k->prev = false; return false; }
+    if (!k->prev) { k->prev = true; k->next_ms = now_ms + delay_ms; return true; }
+    if (now_ms >= k->next_ms) { k->next_ms = now_ms + rate_ms; return true; }
+    return false;
+}
+
 static long long boot_id(void)
 {
     struct timespec ts;
@@ -443,10 +455,18 @@ static int mode_run(const char *config_path, const char *secs_arg)
      * drills) need the stick to stay at a position; a velocity model always
      * springs back when the mouse stops moving. */
     mouse_hold_t hold = { 0 };
+    mouse_hold_cfg_t hcfg;
+    mouse_hold_defaults(&hcfg);
     bool prev_analog = false;
     bool analog_enabled = have_cfg ? cfg_bool(&file, "analog", "enabled", true) : true;
-    float analog_gain  = have_cfg ? cfg_float(&file, "analog", "gain", 0.45f) : 0.45f;
-    float analog_max   = have_cfg ? cfg_float(&file, "analog", "max", 110.0f) : 110.0f;
+    if (have_cfg) {
+        hcfg.gain      = cfg_float(&file, "analog", "gain", hcfg.gain);
+        hcfg.max_units = cfg_float(&file, "analog", "max", hcfg.max_units);
+        hcfg.gate      = cfg_float(&file, "analog", "gate", hcfg.gate);
+        hcfg.settle_ms = cfg_float(&file, "analog", "settle_ms", hcfg.settle_ms);
+        hcfg.unlock    = cfg_float(&file, "analog", "unlock", hcfg.unlock);
+    }
+    float analog_step = have_cfg ? cfg_float(&file, "analog", "step", 5.0f) : 5.0f;
     int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 1) : 1;
     float analog_kb_scale = have_cfg ? cfg_float(&file, "analog", "kb_scale", 0.7f) : 0.7f;
     const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "lalt") : "lalt";
@@ -545,14 +565,15 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
         /* ---- submit every tick (~125 Hz) ---------------------------------- */
         {
+            struct timespec nowt;
+            clock_gettime(CLOCK_MONOTONIC, &nowt);
+            long long now_ms = (long long)nowt.tv_sec * 1000 + nowt.tv_nsec / 1000000;
+
             /* V toggles vehicle mode (edge triggered) */
             bool v_now = key_down(kst.keys, 0x19);
             static long long last_v_ms;
-            struct timespec vt;
-            clock_gettime(CLOCK_MONOTONIC, &vt);
-            long long v_ms = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000;
-            if (v_now && !prev_v && v_ms - last_v_ms > 400) {
-                last_v_ms = v_ms;
+            if (v_now && !prev_v && now_ms - last_v_ms > 400) {
+                last_v_ms = now_ms;
                 vehicle_mode = !vehicle_mode;
                 msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
@@ -594,8 +615,31 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 if (ads)                  { buttons |= PAD_BUTTON_L2; in.l2 = 255; } else in.l2 = 0;
                 if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }
 
-                mouse_step_hold(&acc, &cfg, analog_gain, analog_max, true,
+                mouse_step_hold(&acc, &cfg, &hcfg, (float)FRAME_MS, true,
                                 &hold, &in.right_x, &in.right_y);
+
+                /* Arrow keys are free in mini-games: use them as exact stick
+                 * nudges (no mouse tremor at all). */
+                static keyrep_t rep_up, rep_dn, rep_lf, rep_rt;
+                int sx = 0, sy = 0;
+                if (key_repeat(&rep_lf, key_down(kst.keys, 0x50), now_ms, 300, 70)) sx -= 1;
+                if (key_repeat(&rep_rt, key_down(kst.keys, 0x4F), now_ms, 300, 70)) sx += 1;
+                if (key_repeat(&rep_up, key_down(kst.keys, 0x52), now_ms, 300, 70)) sy -= 1;
+                if (key_repeat(&rep_dn, key_down(kst.keys, 0x51), now_ms, 300, 70)) sy += 1;
+                if (sx || sy) {
+                    mouse_hold_nudge(&hold, &hcfg, (float)sx * analog_step,
+                                     (float)sy * analog_step,
+                                     &in.right_x, &in.right_y);
+                }
+                buttons &= ~(PAD_BUTTON_UP | PAD_BUTTON_DOWN |
+                             PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT);
+
+                static long long last_alog;
+                if (now_ms - last_alog >= 1000) {
+                    last_alog = now_ms;
+                    log_info("analog: rx=%d ry=%d%s", (int)in.right_x - 128,
+                             (int)in.right_y - 128, hold.locked ? " locked" : "");
+                }
 
                 if (analog_mirror) {
                     /* GTA VI hotwiring wants mirrored stick positions:
@@ -722,8 +766,12 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
 
-                analog_gain = cfg_float(&file, "analog", "gain", analog_gain);
-                analog_max  = cfg_float(&file, "analog", "max", analog_max);
+                hcfg.gain      = cfg_float(&file, "analog", "gain", hcfg.gain);
+                hcfg.max_units = cfg_float(&file, "analog", "max", hcfg.max_units);
+                hcfg.gate      = cfg_float(&file, "analog", "gate", hcfg.gate);
+                hcfg.settle_ms = cfg_float(&file, "analog", "settle_ms", hcfg.settle_ms);
+                hcfg.unlock    = cfg_float(&file, "analog", "unlock", hcfg.unlock);
+                analog_step    = cfg_float(&file, "analog", "step", analog_step);
                 analog_mirror = cfg_int(&file, "analog", "mirror", analog_mirror);
                 analog_kb_scale = cfg_float(&file, "analog", "kb_scale", analog_kb_scale);
                 analog_enabled = cfg_bool(&file, "analog", "enabled", analog_enabled);

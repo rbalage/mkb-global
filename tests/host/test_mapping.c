@@ -216,41 +216,72 @@ static int test_hold(void)
 {
     mouse_cfg_t cfg;
     mouse_cfg_defaults(&cfg);
+    mouse_hold_cfg_t hc;
+    mouse_hold_defaults(&hc);
 
     uint8_t x, y;
     mouse_hold_t h = { 0 };
 
-    /* Accumulates: small movements add up into a held deflection. */
-    mouse_acc_t a = { .ax = 60.0f, .ay = 0.0f };
-    mouse_step_hold(&a, &cfg, 0.5f, 110.0f, true, &h, &x, &y);
+    /* Sensor noise / hand tremor below the gate never moves the stick. */
+    mouse_acc_t tiny = { .ax = 1.0f, .ay = 1.0f };
+    for (int i = 0; i < 10; i++)
+        mouse_step_hold(&tiny, &cfg, &hc, 8.0f, true, &h, &x, &y);
+    CHECK(x == 128 && y == 128);
+
+    /* A real movement accumulates into a held deflection. */
+    mouse_acc_t move = { .ax = 40.0f };
+    mouse_step_hold(&move, &cfg, &hc, 8.0f, true, &h, &x, &y);
     int first = (int)x - 128;
-    CHECK(first > 20 && first < 45);
+    CHECK(first > 10 && first < 25);
 
-    /* No new movement: the position is kept (not recentred). */
+    /* Holding still keeps the position exactly (no recentre). */
     mouse_acc_t none = { 0 };
-    for (int i = 0; i < 30; i++) mouse_step_hold(&none, &cfg, 0.5f, 110.0f, true, &h, &x, &y);
+    for (int i = 0; i < 30; i++)
+        mouse_step_hold(&none, &cfg, &hc, 8.0f, true, &h, &x, &y);
     CHECK((int)x - 128 == first);
-    CHECK(y == 128);
 
-    /* Radial clamp: long sweeps cannot exceed max_units. */
-    for (int i = 0; i < 50; i++) {
+    /* After settle_ms without applied movement the vector locks. */
+    CHECK(h.locked == true);
+
+    /* While locked, tremor and small moves are ignored completely. */
+    mouse_acc_t small = { .ax = 4.0f, .ay = -3.0f };
+    for (int i = 0; i < 20; i++)
+        mouse_step_hold(&small, &cfg, &hc, 8.0f, true, &h, &x, &y);
+    CHECK((int)x - 128 == first);
+    CHECK(h.locked == true);
+
+    /* A deliberate flick releases the lock and moves. */
+    mouse_acc_t flick = { .ax = 30.0f };
+    mouse_step_hold(&flick, &cfg, &hc, 8.0f, true, &h, &x, &y);
+    CHECK(h.locked == false);
+    CHECK((int)x - 128 > first);
+
+    /* Radial clamp. */
+    for (int i = 0; i < 40; i++) {
         mouse_acc_t big = { .ax = 100.0f, .ay = 100.0f };
-        mouse_step_hold(&big, &cfg, 0.5f, 60.0f, true, &h, &x, &y);
+        mouse_step_hold(&big, &cfg, &hc, 8.0f, true, &h, &x, &y);
     }
-    float m = (float)((int)x - 128) * (float)((int)x - 128) +
-              (float)((int)y - 128) * (float)((int)y - 128);
-    CHECK(m <= 62.0f * 62.0f);
-    CHECK(x > 128 && y > 128);
+    float dx = (float)((int)x - 128), dy = (float)((int)y - 128);
+    CHECK(dx * dx + dy * dy <= 111.0f * 111.0f);
 
-    /* Release: glides back to centre. */
-    for (int i = 0; i < 30; i++) mouse_step_hold(&none, &cfg, 0.5f, 110.0f, false, &h, &x, &y);
+    /* Keyboard nudge: exact step, releases the lock. */
+    mouse_hold_t h2 = { 0 };
+    mouse_hold_nudge(&h2, &hc, 5.0f, 5.0f, &x, &y);
+    CHECK(x == 133 && y == 133);
+    CHECK(h2.locked == false);
+    mouse_hold_nudge(&h2, &hc, 500.0f, 0.0f, &x, &y);
+    CHECK((int)x - 128 <= 111);
+
+    /* Release recentres. */
+    for (int i = 0; i < 40; i++)
+        mouse_step_hold(&none, &cfg, &hc, 8.0f, false, &h, &x, &y);
     CHECK(x == 128 && y == 128);
 
     /* invert_y is honoured. */
-    mouse_hold_t h2 = { 0 };
+    mouse_hold_t h3 = { 0 };
     mouse_acc_t up = { .ay = -40.0f };
     cfg.invert_y = true;
-    mouse_step_hold(&up, &cfg, 0.5f, 110.0f, true, &h2, &x, &y);
+    mouse_step_hold(&up, &cfg, &hc, 8.0f, true, &h3, &x, &y);
     CHECK(y > 128);
     return 0;
 }
