@@ -26,6 +26,8 @@ validation of the virtual-pad path.
 | `usb_hid` | read USB mouse/keyboard reports | `/dev/usb/BUS.ADDR.EP` (FreeBSD ugen), `usb_ioctl.h` |
 | `mapping` | HID events → pad fields; curves, deadzone, ADS, profiles | none |
 | `config` | parse `/data/mkb/config.ini`, hot reload | file I/O |
+| `bindings` | JSON binding profiles: bounded nested parser (`json_tree`), schema-1 validation, atomic store, hot reload | file I/O |
+| `webui` | dashboard, live state, config and bindings API | `net/http`, `net/json` |
 | `watchdog` | fault accounting, cleanup, exit | `pthread`, signals |
 
 ## 3. Why nothing is patched

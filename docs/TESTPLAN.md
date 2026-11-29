@@ -54,6 +54,16 @@
 | Evidence | log lines + dashboard state |
 | Rollback | release the key (sticks recentre) |
 
+## S3c — Binding profiles
+
+| | |
+|---|---|
+| Goal | a JSON profile changes the pad without a rebuild |
+| Steps | put `bindings/gta6.json` at `/data/mkb/bindings/PPSA38500.json` → start GTA VI → dashboard → Profiles |
+| Expected | log `bindings: auto-selected 'gta6' for PPSA38500`; keys/modifiers/mouse buttons/vehicle keys match the profile; editing the file updates within ~1 s; `use` switches instantly |
+| Evidence | log lines + dashboard screenshot |
+| Rollback | set `[bindings] active` empty (or `auto = 0`) and restart |
+
 ## S4 — Mapping (mouse → right stick, keys → buttons)
 
 | | |
