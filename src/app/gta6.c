@@ -18,6 +18,11 @@
 #include <ps5/kernel.h>
 #include <ps5/mdbg.h>
 
+/* Declared by the payload SDK's libkernel stubs; not in the public headers. */
+extern int sceKernelGetAppInfo(pid_t pid, void *info);
+
+#define APP_INFO_LEN 0x100
+
 static int g_pid_min = 50;
 static int g_pid_max = 2000;
 
@@ -60,10 +65,21 @@ int gta6_find(uint32_t *pid_out, uint64_t *base_out)
         uint8_t magic[4] = { 0 };
         if (read_mem(pid, (uint64_t)base, magic, sizeof(magic)) == 0)
             g_scan_reads++;
-        else
-            continue;
-        if (!(magic[0] == 0x7f && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F'))
-            continue;
+
+        /* Identify the title, not just the executable name: many system
+         * processes also load an "eboot.bin". */
+        uint8_t info[APP_INFO_LEN];
+        memset(info, 0, sizeof(info));
+        if (sceKernelGetAppInfo((pid_t)pid, info) != 0) continue;
+
+        int is_target = 0;
+        for (size_t i = 0; i + sizeof(GTA6_TITLE_ID) - 1 <= sizeof(info); i++) {
+            if (memcmp(info + i, GTA6_TITLE_ID, sizeof(GTA6_TITLE_ID) - 1) == 0) {
+                is_target = 1;
+                break;
+            }
+        }
+        if (!is_target) continue;
 
         *pid_out = pid;
         *base_out = (uint64_t)base;
