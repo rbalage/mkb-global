@@ -1,0 +1,26 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  probe:
+    name: build S0 probe
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image (SDK + toolchain)
+        run: docker build -t ps5-mkb-build .
+
+      - name: Compile
+        run: docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/probe
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mkb-probe-elf
+          path: src/probe/mkb-probe.elf
+          if-no-files-found: error

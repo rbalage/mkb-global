@@ -1,0 +1,9 @@
+*.elf
+*.o
+*.d
+logs/
+output/
+work/
+build/
+.DS_Store
+tools/elfldr/*.elf

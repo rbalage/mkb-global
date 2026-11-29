@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 720" width="1200" height="720" role="img" aria-labelledby="title desc">
+  <title id="title">mkb-global architecture</title>
+  <desc id="desc">USB mouse and keyboard are read through the FreeBSD ugen nodes, translated by the mapping engine, and injected as a virtual DualSense through the /dev/hid ioctl interface. The PS5 treats it as a real controller, so every game and the system UI receive the input.</desc>
+
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#131a2e"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38e1c6"/>
+      <stop offset="1" stop-color="#8b7cff"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6fe7d2"/>
+    </marker>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .box   { fill: #151d33; stroke: #2a3658; stroke-width: 2; rx: 14; }
+      .boxhi { fill: #18213a; stroke: url(#accent); stroke-width: 2.5; rx: 14; }
+      .t     { fill: #e8eefc; font: 600 19px "Inter","Segoe UI",system-ui,sans-serif; }
+      .s     { fill: #9fb0d0; font: 400 14px "Inter","Segoe UI",system-ui,sans-serif; }
+      .mono  { fill: #6fe7d2; font: 500 13px ui-monospace,SFMono-Regular,Menlo,monospace; }
+      .lane  { fill: none; stroke: #6fe7d2; stroke-width: 2; marker-end: url(#arrow); }
+      .lane2 { fill: none; stroke: #8b7cff; stroke-width: 2; marker-end: url(#arrow); }
+      .label { fill: #7f90b3; font: 500 12px "Inter",system-ui,sans-serif; letter-spacing: .08em; text-transform: uppercase; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="720" fill="url(#bg)"/>
+
+  <!-- grid -->
+  <g opacity="0.16" stroke="#2a3658" stroke-width="1">
+    <path d="M0 90 H1200 M0 180 H1200 M0 270 H1200 M0 360 H1200 M0 450 H1200 M0 540 H1200 M0 630 H1200"/>
+    <path d="M120 0 V720 M240 0 V720 M360 0 V720 M480 0 V720 M600 0 V720 M720 0 V720 M840 0 V720 M960 0 V720 M1080 0 V720"/>
+  </g>
+
+  <text x="60" y="64" fill="#e8eefc" font="700 26px 'Inter',system-ui,sans-serif">mkb-global — architecture</text>
+  <text x="60" y="92" class="s">One payload, one virtual controller: input for every game without patching game or system code.</text>
+
+  <!-- Stage 1: devices -->
+  <text x="60" y="150" class="label">1 · input devices</text>
+  <rect class="box" x="60" y="170" width="230" height="86"/>
+  <text x="84" y="204" class="t">USB mouse</text>
+  <text x="84" y="230" class="s">HID reports</text>
+
+  <rect class="box" x="60" y="272" width="230" height="86"/>
+  <text x="84" y="306" class="t">USB keyboard</text>
+  <text x="84" y="332" class="s">HID reports</text>
+
+  <!-- Stage 2: usb transport -->
+  <text x="360" y="150" class="label">2 · usb transport</text>
+  <rect class="box" x="360" y="170" width="250" height="188"/>
+  <text x="384" y="204" class="t">ugen nodes</text>
+  <text x="384" y="230" class="mono">/dev/usb/BUS.ADDR.EP</text>
+  <text x="384" y="258" class="s">detach Sony HID driver</text>
+  <text x="384" y="280" class="s">claim interface</text>
+  <text x="384" y="302" class="s">read interrupt endpoint</text>
+  <text x="384" y="330" class="s">reattach on exit</text>
+
+  <!-- Stage 3: mapping -->
+  <text x="680" y="150" class="label">3 · mapping engine</text>
+  <rect class="box" x="680" y="170" width="250" height="188"/>
+  <text x="704" y="204" class="t">Profiles &amp; curves</text>
+  <text x="704" y="232" class="s">keys → buttons</text>
+  <text x="704" y="254" class="s">mouse → right stick</text>
+  <text x="704" y="276" class="s">sens / ADS / deadzone</text>
+  <text x="704" y="298" class="s">per-title profiles</text>
+  <text x="704" y="326" class="mono">/data/mkb/config.ini</text>
+
+  <!-- Stage 4: virtual pad -->
+  <text x="1000" y="150" class="label">4 · virtual pad</text>
+  <rect class="boxhi" x="1000" y="170" width="144" height="188" filter="url(#glow)"/>
+  <text x="1022" y="204" class="t">/dev/hid</text>
+  <text x="1022" y="234" class="mono">ADD_DEVICE</text>
+  <text x="1022" y="258" class="mono">INSERT_DATA</text>
+  <text x="1022" y="282" class="s">60 Hz</text>
+  <text x="1022" y="306" class="mono">HID_CMD_DEL</text>
+
+  <!-- arrows stage 1→2 -->
+  <path class="lane" d="M290 213 H352"/>
+  <path class="lane" d="M290 315 C320 315 330 300 352 300"/>
+
+  <!-- 2→3 -->
+  <path class="lane" d="M610 264 H672"/>
+
+  <!-- 3→4 -->
+  <path class="lane" d="M930 264 H992"/>
+
+  <!-- Stage 5: result -->
+  <rect class="box" x="60" y="430" width="1084" height="150"/>
+  <text x="84" y="466" class="label">5 · the console sees a real controller</text>
+
+  <rect class="box" x="84" y="486" width="300" height="72"/>
+  <text x="108" y="516" class="t">System UI</text>
+  <text x="108" y="540" class="s">menus, browser, media</text>
+
+  <rect class="box" x="420" y="486" width="300" height="72"/>
+  <text x="444" y="516" class="t">Every game</text>
+  <text x="444" y="540" class="s">via the shared pad API</text>
+
+  <rect class="box" x="756" y="486" width="360" height="72"/>
+  <text x="780" y="516" class="t">Real DualSense (optional)</text>
+  <text x="780" y="540" class="s">merged: sticks/buttons shared</text>
+
+  <!-- 4→5 -->
+  <path class="lane2" d="M1072 358 V420 H600 V478"/>
+  <text x="700" y="410" class="s">no code patch · no system writes</text>
+
+  <!-- safety footer -->
+  <rect x="60" y="614" width="1080" height="62" rx="12" fill="#0f1730" stroke="#243352"/>
+  <text x="84" y="642" class="s"><tspan fill="#6fe7d2">Safety:</tspan> RAM-only runtime · device removed on exit · no firmware, no system partition writes</text>
+  <text x="84" y="664" class="s"><tspan fill="#8b7cff">Note:</tspan> virtual pad lifecycle is registered and destroyed by the payload itself; a reboot leaves no trace.</text>
+</svg>
