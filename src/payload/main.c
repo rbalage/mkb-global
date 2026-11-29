@@ -454,7 +454,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
      * stick instead of a rate control. Mini-games (hotwiring, lockpicking,
      * drills) need the stick to stay at a position; a velocity model always
      * springs back when the mouse stops moving. */
-    mouse_hold_t hold = { 0 };
+    mouse_hold_t hold = { 0 };     /* right stick (mouse) */
+    mouse_hold_t hold_l = { 0 };   /* left stick (arrow keys) */
     mouse_hold_cfg_t hcfg;
     mouse_hold_defaults(&hcfg);
     bool prev_analog = false;
@@ -466,9 +467,9 @@ static int mode_run(const char *config_path, const char *secs_arg)
         hcfg.settle_ms = cfg_float(&file, "analog", "settle_ms", hcfg.settle_ms);
         hcfg.unlock    = cfg_float(&file, "analog", "unlock", hcfg.unlock);
     }
-    float analog_step = have_cfg ? cfg_float(&file, "analog", "step", 5.0f) : 5.0f;
-    int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 1) : 1;
-    float analog_kb_scale = have_cfg ? cfg_float(&file, "analog", "kb_scale", 0.7f) : 0.7f;
+    float analog_step = have_cfg ? cfg_float(&file, "analog", "step", 4.0f) : 4.0f;
+    float analog_rate = have_cfg ? cfg_float(&file, "analog", "rate", 120.0f) : 120.0f;
+    int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 0) : 0;
     const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "lalt") : "lalt";
     uint8_t analog_mod = 0, analog_usage = 0;
     if (analog_enabled && analog_key) {
@@ -592,10 +593,13 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (!analog_enabled)   analog_active = false;
 
             if (analog_active != prev_analog) {
-                if (analog_active)
-                    log_info("run: analog stick mode ON (%s)", analog_key);
-                else {
+                if (analog_active) {
                     hold.x = hold.y = 0.0f;
+                    hold_l.x = hold_l.y = 0.0f;
+                    log_info("run: analog stick mode ON (%s)", analog_key);
+                } else {
+                    hold.x = hold.y = 0.0f;
+                    hold_l.x = hold_l.y = 0.0f;
                     acc.ax = acc.ay = 0.0f;   /* no velocity flick on release */
                     log_info("run: analog stick mode OFF");
                 }
@@ -618,43 +622,55 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 mouse_step_hold(&acc, &cfg, &hcfg, (float)FRAME_MS, true,
                                 &hold, &in.right_x, &in.right_y);
 
-                /* Arrow keys are free in mini-games: use them as exact stick
-                 * nudges (no mouse tremor at all). */
+                /* Arrow keys are free in mini-games: exact stick nudges with
+                 * no mouse tremor. */
                 static keyrep_t rep_up, rep_dn, rep_lf, rep_rt;
                 int sx = 0, sy = 0;
-                if (key_repeat(&rep_lf, key_down(kst.keys, 0x50), now_ms, 300, 70)) sx -= 1;
-                if (key_repeat(&rep_rt, key_down(kst.keys, 0x4F), now_ms, 300, 70)) sx += 1;
-                if (key_repeat(&rep_up, key_down(kst.keys, 0x52), now_ms, 300, 70)) sy -= 1;
-                if (key_repeat(&rep_dn, key_down(kst.keys, 0x51), now_ms, 300, 70)) sy += 1;
-                if (sx || sy) {
-                    mouse_hold_nudge(&hold, &hcfg, (float)sx * analog_step,
-                                     (float)sy * analog_step,
-                                     &in.right_x, &in.right_y);
-                }
+                if (key_repeat(&rep_lf, key_down(kst.keys, 0x50), now_ms, 300, 60)) sx -= 1;
+                if (key_repeat(&rep_rt, key_down(kst.keys, 0x4F), now_ms, 300, 60)) sx += 1;
+                if (key_repeat(&rep_up, key_down(kst.keys, 0x52), now_ms, 300, 60)) sy -= 1;
+                if (key_repeat(&rep_dn, key_down(kst.keys, 0x51), now_ms, 300, 60)) sy += 1;
                 buttons &= ~(PAD_BUTTON_UP | PAD_BUTTON_DOWN |
                              PAD_BUTTON_LEFT | PAD_BUTTON_RIGHT);
 
-                static long long last_alog;
-                if (now_ms - last_alog >= 1000) {
-                    last_alog = now_ms;
-                    log_info("analog: rx=%d ry=%d%s", (int)in.right_x - 128,
-                             (int)in.right_y - 128, hold.locked ? " locked" : "");
-                }
-
                 if (analog_mirror) {
-                    /* GTA VI hotwiring wants mirrored stick positions:
-                     * sweep the mouse and both sticks move together. */
+                    /* Optional mirror mode: both sticks move together. */
+                    if (sx || sy)
+                        mouse_hold_nudge(&hold, &hcfg, (float)sx * analog_step,
+                                         (float)sy * analog_step,
+                                         &in.right_x, &in.right_y);
                     int rx = (int)in.right_x - 128;
                     int ry = (int)in.right_y - 128;
                     if (analog_mirror >= 2) ry = -ry;
                     in.left_x = (uint8_t)(128 - rx);
                     in.left_y = (uint8_t)(128 + ry);
                 } else {
-                    mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
-                    int lx = (int)(((int)in.left_x - 128) * analog_kb_scale);
-                    int ly = (int)(((int)in.left_y - 128) * analog_kb_scale);
-                    in.left_x = (uint8_t)(128 + lx);
-                    in.left_y = (uint8_t)(128 + ly);
+                    /* GTA VI picks an independent spot for each stick, so the
+                     * left stick needs its own control: WASD pushes it (coarse)
+                     * and the arrows nudge it (fine). It stays where it is left. */
+                    int wx = key_down(kst.keys, 0x07) - key_down(kst.keys, 0x04); /* D - A */
+                    int wy = key_down(kst.keys, 0x16) - key_down(kst.keys, 0x1A); /* S - W */
+                    float mvx = 0.0f, mvy = 0.0f;
+                    if (wx || wy) {
+                        float n = (wx && wy) ? 0.7071f : 1.0f;
+                        float rate = analog_rate * (float)FRAME_MS / 1000.0f;
+                        mvx = (float)wx * n * rate;
+                        mvy = (float)wy * n * rate;
+                    }
+                    mouse_hold_nudge(&hold_l, &hcfg,
+                                     mvx + (float)sx * analog_step,
+                                     mvy + (float)sy * analog_step,
+                                     &in.left_x, &in.left_y);
+                }
+
+                static long long last_alog;
+                if (now_ms - last_alog >= 1000) {
+                    last_alog = now_ms;
+                    log_info("analog: L(%d,%d)%s R(%d,%d)%s",
+                             (int)in.left_x - 128, (int)in.left_y - 128,
+                             (analog_mirror ? " mirror" : ""),
+                             (int)in.right_x - 128, (int)in.right_y - 128,
+                             hold.locked ? " locked" : "");
                 }
             } else if (vehicle_mode) {
                 /* Drive: W = throttle (R2), S = brake (L2), A/D = steering.
@@ -772,8 +788,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 hcfg.settle_ms = cfg_float(&file, "analog", "settle_ms", hcfg.settle_ms);
                 hcfg.unlock    = cfg_float(&file, "analog", "unlock", hcfg.unlock);
                 analog_step    = cfg_float(&file, "analog", "step", analog_step);
+                analog_rate    = cfg_float(&file, "analog", "rate", analog_rate);
                 analog_mirror = cfg_int(&file, "analog", "mirror", analog_mirror);
-                analog_kb_scale = cfg_float(&file, "analog", "kb_scale", analog_kb_scale);
                 analog_enabled = cfg_bool(&file, "analog", "enabled", analog_enabled);
 
                 bool want_auto = cfg_bool(&file, "vehicle", "auto", true);

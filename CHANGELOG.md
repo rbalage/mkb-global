@@ -22,7 +22,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - **Absolute stick mode** for mini-games: hold `Left Alt` and the mouse holds a stick position
   instead of returning to centre; the left stick mirrors it (GTA VI hotwiring). Configurable in
   `[analog]`, hot-reloads, shown as `analog` in the dashboard. A noise gate plus a settle lock
-  keeps the stick perfectly still while a meter fills; arrow keys nudge it in exact steps
+  keeps the right stick perfectly still while a meter fills; the left stick is independent
+  (WASD coarse, arrows fine) because GTA VI picks a separate spot for each stick
 
 ### Changed
 - Physical controllers must be off while using mouse + keyboard (documented; the virtual pad is
