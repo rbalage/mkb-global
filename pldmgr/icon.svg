@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2af0ff"/>
+      <stop offset="1" stop-color="#ff5ad0"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="50%" cy="35%" r="75%">
+      <stop offset="0" stop-color="#1b1140"/>
+      <stop offset="1" stop-color="#0b0620"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="none" stroke="url(#g)" stroke-width="6" opacity="0.9"/>
+  <text x="128" y="146" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="78" font-weight="700" text-anchor="middle" fill="url(#g)">mkb</text>
+  <text x="128" y="190" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="20" font-weight="600" letter-spacing="7" text-anchor="middle" fill="#8f9fc4">GLOBAL</text>
+</svg>

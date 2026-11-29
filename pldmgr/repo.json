@@ -1,0 +1,18 @@
+{
+  "icons_url": "https://raw.githubusercontent.com/rbalage/mkb-global/main/pldmgr/icons.json",
+  "payloads": [
+    {
+      "id": "mkb-global",
+      "name": "mkb-global",
+      "filename": "mkb.elf",
+      "url": "https://github.com/rbalage/mkb-global/releases/latest/download/mkb.elf",
+      "version": "0.3.1",
+      "author": "rbalage",
+      "description": "Mouse + keyboard for any PS5 game through a virtual DualSense",
+      "category": "Input",
+      "icon_key": "mkb-global",
+      "details_url": "https://github.com/rbalage/mkb-global",
+      "last_update": "2026-11-29"
+    }
+  ]
+}

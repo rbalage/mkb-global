@@ -41,6 +41,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   mode on foot)
 
 ### Added
+- **Config notifications:** saving a setting on the dashboard shows a PS5 system notification with
+  only the values that actually changed (e.g. `sensitivity 7.8`)
+- **Payload Manager source + logo:** `pldmgr/repo.json` and `pldmgr/icons.json` (base64 SVG), so the
+  payload appears with its logo in the repository/autoload views
 - **Dashboard from a bare URL:** read requests (`/`, `/api/state`, `/api/config`, binding GETs)
   no longer require the token, so entering the address shows the dashboard. Mutating requests
   still require it by default; the UI has a **Write token** field and remembers it in

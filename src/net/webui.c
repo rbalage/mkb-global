@@ -11,6 +11,8 @@
 #include <string.h>
 
 #include "app/state.h"
+#include "common/log.h"
+#include "common/notify.h"
 #include "config/bindings.h"
 #include "config/config.h"
 #include "net/json.h"
@@ -422,6 +424,9 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
 
     char applied[512];
     size_t a = 0;
+    char note[220];
+    size_t nl = 0;
+    int changed = 0;
 
     for (int i = 0; i < n; i++) {
         const cfg_spec_t *spec = NULL;
@@ -453,6 +458,21 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
 
         char section[32], name[48];
         split_key(spec->key, section, sizeof(section), name, sizeof(name));
+
+        /* Notify only real changes: a dashboard Save sends every slider. */
+        const char *oldstr = cfg_str(filep, section, name, NULL);
+        double oldnum = oldstr ? atof(oldstr) : spec->dflt;
+        bool differs;
+        if (spec->type == SPEC_BOOL)
+            differs = (fields[i].boolean ? 1 : 0) != (oldstr ? (atoi(oldstr) != 0) : (spec->dflt != 0));
+        else if (spec->type == SPEC_INT)
+            differs = (int)fields[i].num != (int)oldnum;
+        else {
+            double d = (double)fields[i].num - oldnum;
+            if (d < 0) d = -d;
+            differs = d > 0.0005;
+        }
+
         if (cfg_set(filep, section, name, value) != 0) {
             json_error(res, 500, "config full");
             return;
@@ -463,9 +483,31 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
         }
         a += (size_t)snprintf(applied + a, sizeof(applied) - a, "%s\"%s\"",
                               a ? "," : "", spec->key);
+
+        if (differs && changed < 3) {
+            char disp[32];
+            if (spec->type == SPEC_BOOL)
+                snprintf(disp, sizeof(disp), "%s", fields[i].boolean ? "on" : "off");
+            else if (spec->type == SPEC_INT)
+                snprintf(disp, sizeof(disp), "%d", (int)fields[i].num);
+            else
+                snprintf(disp, sizeof(disp), "%g", fields[i].num);
+
+            if (nl == 0) nl += (size_t)snprintf(note + nl, sizeof(note) - nl, "mkb-global settings");
+            if (nl + 48 < sizeof(note))
+                nl += (size_t)snprintf(note + nl, sizeof(note) - nl, "\n%s %s", name, disp);
+        }
+        if (differs) changed++;
     }
 
     if (cfg_save(filep, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
+
+    if (changed > 0) {
+        if (changed > 3 && nl + 8 < sizeof(note))
+            snprintf(note + nl, sizeof(note) - nl, "\n+%d more", changed - 3);
+        ps5_notify(note);
+        log_info("config notification: %s", note);
+    }
 
     static char out[640];
     int len = snprintf(out, sizeof(out), "{\"ok\":true,\"applied\":[%s]}", applied);

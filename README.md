@@ -132,6 +132,7 @@ make -C tools/sim check          # aim golden files
 | [docs/VDI.md](docs/VDI.md) | virtual-device interface notes |
 | [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone test matrix |
 | [docs/AUDIT-2026-11-29.md](docs/AUDIT-2026-11-29.md) | full code audit, bug hunt and accepted risks |
+| [docs/PAYLOAD-MANAGER.md](docs/PAYLOAD-MANAGER.md) | Payload Manager source URL and logo |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
 | [CHANGELOG.md](CHANGELOG.md) | release history |
 

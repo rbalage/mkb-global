@@ -31,6 +31,7 @@
 #include "app/gta6.h"
 #include "app/state.h"
 #include "common/log.h"
+#include "common/notify.h"
 #include "common/pad.h"
 #include "config/apply.h"
 #include "config/bindings.h"
@@ -48,19 +49,6 @@
 #define LOCK_PATH LOG_DIR "/lock"
 #define FRAME_MS 8 /* ~125 Hz injection */
 #define VEHICLE_MANUAL_MS 8000 /* manual V override before auto resumes */
-
-/* PS5 system notification (libkernel; no public header). Layout used by the
- * payload SDK and the VI-Patch payload. */
-typedef struct { char pad[45]; char msg[3075]; } kmsg_t;
-extern int sceKernelSendNotificationRequest(int, kmsg_t *, size_t, int);
-
-static void ps5_notify(const char *text)
-{
-    kmsg_t n;
-    memset(&n, 0, sizeof(n));
-    snprintf(n.msg, sizeof(n.msg), "%s", text);
-    sceKernelSendNotificationRequest(0, &n, sizeof(n), 0);
-}
 
 /* Best-effort LAN address: no packets are sent for a connected UDP socket. */
 static int local_ipv4(char *out, size_t n)

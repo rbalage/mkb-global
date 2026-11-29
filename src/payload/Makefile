@@ -18,6 +18,7 @@ SRC  := main.c \
         $(ROOT)/app/state.c \
         $(ROOT)/common/json_tree.c \
         $(ROOT)/common/log.c \
+        $(ROOT)/common/notify.c \
         $(ROOT)/config/config.c \
         $(ROOT)/config/apply.c \
         $(ROOT)/config/bindings.c \
@@ -31,7 +32,7 @@ SRC  := main.c \
         $(ROOT)/net/webui.c \
         $(ROOT)/vpad/vpad.c
 
-CFLAGS := -Wall -Wextra -O2 -g -I$(ROOT) -pthread
+CFLAGS := -Wall -Wextra -O2 -g -I$(ROOT) -pthread -DMKB_PS5=1
 
 all: $(ELF)
 
