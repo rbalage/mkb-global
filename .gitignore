@@ -7,3 +7,7 @@ work/
 build/
 .DS_Store
 tools/elfldr/*.elf
+tests/host/test_mapping
+tests/host/test_hid
+tests/host/test_config
+dist/

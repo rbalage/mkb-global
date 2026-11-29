@@ -55,12 +55,12 @@ Result: the console sees a normal controller. Everything downstream is unchanged
 
 | ID | Milestone | State |
 |---|---|---|
-| **S0** | Toolchain + probe payload (`/dev` inventory) | 🟡 built, not yet run on hardware |
-| **S1** | Create / destroy a virtual DualSense | ⬜ |
-| **S2** | Inject a button press (navigate the UI) | ⬜ |
-| **S3** | Read USB mouse/keyboard over ugen | ⬜ |
+| **S0** | Toolchain + probe payload (`/dev` inventory) | ✅ built · ⏳ not yet run on hardware |
+| **S1** | Create / destroy a virtual DualSense | 🟡 code written (`--vpad-test`) · ⏳ not tested |
+| **S2** | Inject a button press (navigate the UI) | 🟡 code written (`--vpad-press`) · ⏳ not tested |
+| **S3** | Read USB mouse/keyboard over ugen | ⬜ transport module not written |
 | **S4** | Mouse → right stick, keys → buttons (GTA VI) | ⬜ |
-| **S5** | Profiles, curves, hot-reload config | ⬜ |
+| **S5** | Profiles, curves, hot-reload config | 🟡 engine + parser + unit tests done |
 | **S6** | Stability (1 h), packaging, autoload | ⬜ |
 
 Nothing here is hardware-verified yet; unverified behaviour is labelled **NOT TESTED** in the docs.
@@ -111,11 +111,23 @@ make -C src/probe
 | File | Contents |
 |---|---|
 | [docs/ARCH.md](docs/ARCH.md) | components, threading, config, research list |
+| [docs/HID.md](docs/HID.md) | report formats, ugen transport, testing without hardware |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | what can be built before the console is available |
 | [docs/SAFETY.md](docs/SAFETY.md) | what can go wrong, revert protocol, recovery |
 | [docs/VDI.md](docs/VDI.md) | `/dev/hid` API, report fields, unknowns |
 | [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone-by-milestone test plan |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, style, PR rules |
+
+## Tests
+
+The pure modules (mapping, HID decoders, config) run on any host:
+
+```bash
+make -C tests/host test     # no SDK, no console
+```
+
+Hardware-facing code (virtual pad, ugen transport) is exercised by the S0–S6 plan.
 
 ## Credits
 

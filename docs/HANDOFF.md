@@ -1,49 +1,64 @@
 # HANDOFF — current state
 
-> Last updated: 2026-11-29 (build environment + scaffold)
+> Last updated: 2026-11-29 (pre-hardware development pass)
 
 ## Status
 
 | Area | State |
 |---|---|
-| Project scaffold | ✅ `~/CODE/PS5/mkb-global` |
-| Documentation | ✅ README, AGENTS, ARCH, SAFETY, VDI, TESTPLAN, HANDOFF, CREDITS, CONTRIBUTING |
-| License | ✅ GPL-3.0-or-later (`LICENSE`) |
-| CI | ✅ GitHub Actions builds the probe on every push |
+| Project scaffold | ✅ |
+| Documentation | ✅ README, AGENTS, ARCH, HID, ROADMAP, SAFETY, VDI, TESTPLAN, HANDOFF, CREDITS, CONTRIBUTING |
+| License / repo | ✅ GPL-3.0-or-later · public · CI with host tests + payload build |
 | Build environment | ✅ colima + docker; `scripts/build.sh` starts and stops the VM on demand |
-| S0 probe | ✅ compiles → `mkb-probe.elf` (~116 KiB, x86-64 PIE) |
-| Payload loader | ⏳ `elfldr` v0.28 staged locally (`tools/elfldr/`, git-ignored) — **not installed** |
+| `src/probe` (S0) | ✅ builds → `mkb-probe.elf` (~116 KiB) |
+| `src/payload` (S1/S2) | ✅ builds → `mkb.elf` (~135 KiB); `--vpad-test`, `--vpad-press`, `--dry-run`, `--cleanup` |
+| Pure modules | ✅ mapping, HID decoders, INI config — **host unit tests green** |
+| USB transport (S3) | ⬜ not written yet |
+| Payload loader | ⏳ `elfldr` v0.28 staged locally (`tools/elfldr/`, git-ignored) — not installed |
 | On-hardware test | ❌ nothing yet |
 
-## Next step (S0)
+## Latest local checks
 
-1. ~~Build environment~~ ✅
-2. Deploy **only when the console is idle**:
-   - run `elfldr` from the payload manager (repo entry `elfldr_v0.28`), or
-   - `PS5_IP=<console-ip> ./scripts/deploy.sh --ftp`, then run it from the payload manager
-3. `PS5_IP=<console-ip> ./scripts/fetch-logs.sh` → inspect `probe.log`:
-   - does `/dev/hid` exist and open?
-   - which `/dev/usb/*` nodes are present?
-4. Record the result here and tick the boxes in `docs/VDI.md`.
+```text
+make -C tests/host test   -> test_mapping: OK / test_hid: OK / test_config: OK
+./scripts/build.sh src/probe   -> mkb-probe.elf 116K
+./scripts/build.sh src/payload -> mkb.elf       135K
+```
 
-## Blockers / dependencies
+## Next step when the console is free
 
-- The console is busy downloading a game → run nothing on it until that finishes.
-- No ELF loader on port 9021 yet → installing `elfldr` is the first console action.
+1. Install/run `elfldr` (payload manager entry `elfldr_v0.28`).
+2. `PS5_IP=<console-ip> ./scripts/deploy.sh --elfldr` with `ELF=src/probe/mkb-probe.elf` → S0 log.
+3. Then `ELF=src/payload/mkb.elf` with `--vpad-test` → S1 (UI should show a controller).
+4. `--vpad-press cross` → S2.
+5. Record `probe.log` / `mkb.log` results here and tick `docs/VDI.md`.
+
+## Done without hardware (this pass)
+
+- Virtual-pad module with the ioctl interface and report layout
+- Explicit CLI modes so every milestone is one command
+- Mapping engine: curve, deadzone, ADS multiplier, invert, clamp, key→button table
+- HID boot-protocol decoders for keyboard and mouse
+- INI config parser with typed getters
+- Host test harness (3 suites) and a CI job that runs it before the payload build
+- Release workflow (tag → ELF + SHA256SUMS)
+- HID and roadmap documentation
+
+## Blockers
+
+- Console busy (game download) → no hardware actions.
+- `force_bind` requirement unknown until S1/S2 (affects whether a ShellUI helper is needed).
 
 ## Decisions
 
 | ID | Decision | Why |
 |---|---|---|
-| D-101 | Virtual DualSense over `/dev/hid` is the primary approach | no code patches → safe and global |
+| D-101 | Virtual DualSense over `/dev/hid` | no code patches → safe and global |
 | D-102 | Hardware adapter excluded | owner's decision |
-| D-103 | Input comes from USB HID over ugen | software-only end product; network input is a dev stepping stone at most |
-| D-104 | GPL-3.0-or-later, public repository | prior art licensing and open access |
+| D-103 | Input from USB HID over ugen | software-only end product |
+| D-104 | GPL-3.0-or-later, public repository | prior art + open access |
+| D-105 | Pure modules kept SDK-free | host-testable in CI without hardware |
 
 ## Incidents
 
 _(none yet)_
-
-## Related
-
-- Design notes in the personal vault (not part of this repository).

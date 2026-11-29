@@ -1,0 +1,32 @@
+# Host unit tests (no console, no SDK). Runs on macOS and Linux CI.
+#
+#   make -C tests/host test
+#
+# These cover the pure modules: mapping, HID decoders, config parser.
+# Hardware-facing code (vpad, ugen) is not host-testable by design.
+
+CC      ?= cc
+CFLAGS  := -std=c11 -Wall -Wextra -Werror -O2 -I../../src
+LDFLAGS :=
+
+TESTS := test_mapping test_hid test_config
+
+all: $(TESTS)
+
+test_mapping: test_mapping.c ../../src/mapping/mapping.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_hid: test_hid.c ../../src/input/hid.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_config: test_config.c ../../src/config/config.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test: $(TESTS)
+	@for t in $(TESTS); do ./$$t || exit 1; done
+	@echo "host tests: all OK"
+
+clean:
+	rm -f $(TESTS)
+
+.PHONY: all test clean

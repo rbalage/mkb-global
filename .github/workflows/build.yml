@@ -6,21 +6,38 @@ on:
   pull_request:
 
 jobs:
-  probe:
-    name: build S0 probe
+  host-tests:
+    name: host unit tests
     runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run pure-C module tests
+        run: make -C tests/host test
+
+  payloads:
+    name: build payloads
+    runs-on: ubuntu-24.04
+    needs: host-tests
     steps:
       - uses: actions/checkout@v7
 
       - name: Build image (SDK + toolchain)
         run: docker build -t ps5-mkb-build .
 
-      - name: Compile
-        run: docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/probe
+      - name: Compile probe + payload
+        run: |
+          docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/probe
+          docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/payload
 
-      - name: Upload artifact
+      - name: Checksums
+        run: sha256sum src/probe/mkb-probe.elf src/payload/mkb.elf | tee SHA256SUMS
+
+      - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: mkb-probe-elf
-          path: src/probe/mkb-probe.elf
+          name: ps5-mkb-elf
+          path: |
+            src/probe/mkb-probe.elf
+            src/payload/mkb.elf
+            SHA256SUMS
           if-no-files-found: error

@@ -1,0 +1,43 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: build and publish
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Host tests
+        run: make -C tests/host test
+
+      - name: Build image
+        run: docker build -t ps5-mkb-build .
+
+      - name: Compile
+        run: |
+          docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/probe
+          docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/payload
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp src/probe/mkb-probe.elf dist/
+          cp src/payload/mkb.elf dist/
+          (cd dist && sha256sum *.elf > SHA256SUMS)
+
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/mkb.elf
+            dist/mkb-probe.elf
+            dist/SHA256SUMS
+          generate_release_notes: true

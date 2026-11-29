@@ -1,0 +1,137 @@
+/*
+ * test_mapping.c — host tests for the mapping engine
+ * License: GPL-3.0-or-later
+ */
+#include <stdio.h>
+
+#include "mapping/mapping.h"
+
+#define CHECK(cond) do { \
+    if (!(cond)) { fprintf(stderr, "FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); return 1; } \
+} while (0)
+
+#define CHECK_RANGE(v, lo, hi) do { \
+    int _v = (int)(v); \
+    if (_v < (lo) || _v > (hi)) { \
+        fprintf(stderr, "FAIL %s:%d  %s=%d not in [%d,%d]\n", __FILE__, __LINE__, #v, _v, (lo), (hi)); \
+        return 1; \
+    } \
+} while (0)
+
+static int test_defaults(void)
+{
+    mouse_cfg_t cfg;
+    mouse_cfg_defaults(&cfg);
+    CHECK(cfg.sensitivity > 0.0f);
+    CHECK(cfg.max_step >= 1.0f && cfg.max_step <= 127.0f);
+    CHECK(cfg.curve >= 1.0f && cfg.curve <= 3.0f);
+    return 0;
+}
+
+static int test_neutral_on_no_motion(void)
+{
+    mouse_cfg_t cfg; mouse_cfg_defaults(&cfg);
+    mouse_acc_t acc = { 0 };
+    uint8_t x = 0, y = 0;
+    mouse_step(&acc, &cfg, false, &x, &y);
+    CHECK(x == 128 && y == 128);
+    return 0;
+}
+
+static int test_deadzone(void)
+{
+    mouse_cfg_t cfg; mouse_cfg_defaults(&cfg);
+    cfg.deadzone_counts = 3.0f;
+    mouse_acc_t acc = { .ax = 1.0f, .ay = 1.0f };
+    uint8_t x, y;
+    mouse_step(&acc, &cfg, false, &x, &y);
+    CHECK(x == 128 && y == 128);
+    /* accumulator must be consumed even when inside the deadzone */
+    CHECK(acc.ax == 0.0f && acc.ay == 0.0f);
+    return 0;
+}
+
+static int test_positive_and_negative(void)
+{
+    mouse_cfg_t cfg; mouse_cfg_defaults(&cfg);
+    cfg.max_step = 40.0f;
+    mouse_acc_t acc = { .ax = 100.0f, .ay = -100.0f };
+    uint8_t x, y;
+    mouse_step(&acc, &cfg, false, &x, &y);
+    CHECK_RANGE(x, 129, 255);
+    CHECK_RANGE(y, 0, 127);
+    return 0;
+}
+
+static int test_clamp(void)
+{
+    mouse_cfg_t cfg; mouse_cfg_defaults(&cfg);
+    cfg.sensitivity = 10.0f;
+    cfg.max_step = 127.0f;
+    mouse_acc_t acc = { .ax = 100000.0f, .ay = 100000.0f };
+    uint8_t x, y;
+    mouse_step(&acc, &cfg, false, &x, &y);
+    CHECK(x == 255 || x == 254);
+    CHECK(y == 255 || y == 254);
+    return 0;
+}
+
+static int test_ads_reduces(void)
+{
+    mouse_cfg_t cfg; mouse_cfg_defaults(&cfg);
+    cfg.max_step = 127.0f;
+    cfg.ads_multiplier = 0.5f;
+
+    mouse_acc_t a = { .ax = 200.0f };
+    mouse_acc_t b = { .ax = 200.0f };
+    uint8_t x1, y1, x2, y2;
+    mouse_step(&a, &cfg, false, &x1, &y1);
+    mouse_step(&b, &cfg, true, &x2, &y2);
+    CHECK((x2 - 128) < (x1 - 128));
+    return 0;
+}
+
+static int test_invert_y(void)
+{
+    mouse_cfg_t cfg; mouse_cfg_defaults(&cfg);
+    cfg.invert_y = true;
+    mouse_acc_t acc = { .ay = 50.0f };
+    uint8_t x, y;
+    mouse_step(&acc, &cfg, false, &x, &y);
+    CHECK(y < 128);
+    return 0;
+}
+
+static int test_buttons(void)
+{
+    static const key_bind_t binds[] = {
+        { 0x2C, PAD_BUTTON_CROSS },   /* space */
+        { 0xE0, PAD_BUTTON_L1 },      /* left ctrl (also via modifiers) */
+    };
+    uint8_t keys[6] = { 0x2C, 0, 0, 0, 0, 0 };
+    uint32_t b = mapping_buttons(keys, 0, binds, 2);
+    CHECK((b & PAD_BUTTON_CROSS) != 0);
+
+    keys[0] = 0x04; /* 'a', unmapped */
+    b = mapping_buttons(keys, 0, binds, 2);
+    CHECK(b == 0);
+
+    /* shift modifier -> L1 */
+    b = mapping_buttons(keys, 0x02, binds, 2);
+    CHECK((b & PAD_BUTTON_L1) != 0);
+    return 0;
+}
+
+int main(void)
+{
+    if (test_defaults()) return 1;
+    if (test_neutral_on_no_motion()) return 1;
+    if (test_deadzone()) return 1;
+    if (test_positive_and_negative()) return 1;
+    if (test_clamp()) return 1;
+    if (test_ads_reduces()) return 1;
+    if (test_invert_y()) return 1;
+    if (test_buttons()) return 1;
+    printf("test_mapping: OK\n");
+    return 0;
+}
