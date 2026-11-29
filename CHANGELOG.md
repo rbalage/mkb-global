@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [Unreleased]
 
 ### Planned
+- Automatic vehicle detection to replace the **temporary** manual `V` toggle (issue #5)
 - In-game overlay menu (after the local web UI)
 - Community binding hub: `bindings/index.json`, download + checksum cache
 - Automatic profile switch by title id

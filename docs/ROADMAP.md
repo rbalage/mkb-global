@@ -40,7 +40,11 @@
 
 - [ ] Read foreground title id → auto-load `<title_id>.json`
 - [ ] Per-game “mode” presets (on foot / vehicle / menu)
-- [ ] Optional: vehicle detection via game memory research (documented as game-specific)
+- [ ] **Replace the temporary manual `V` toggle with automatic vehicle detection** — primary goal
+      - approach A: read the game's vehicle state (title-specific memory research, like the FPS patch)
+      - approach B: infer from game output (trigger effects / haptics) if exposed to a virtual pad
+      - acceptance: no key press needed when entering or leaving a vehicle; `V` remains as fallback
+      - tracked in [#5](https://github.com/rbalage/mkb-global/issues/5)
 - [ ] Latency instrumentation and a published measurement method
 
 ## v1.0 — in-game overlay menu

@@ -41,7 +41,7 @@ interface exists.
 | HID report-descriptor parser | ✅ |
 | Mouse aim: sensitivity, ADS multiplier, curve, deadzone | ✅ |
 | WASD movement, key bindings, modifier bindings | ✅ |
-| Vehicle mode (throttle/brake/steer, drive-by aim/fire) | ✅ manual toggle (`V`) |
+| Vehicle mode (throttle/brake/steer, drive-by aim/fire) | 🟡 **temporary** manual toggle (`V`) — automatic detection in progress |
 | Per-title profiles + hot reload | ✅ |
 | Safety guards (stuck key, pad re-registration) | ✅ |
 | In-game overlay menu | 🧭 planned |
@@ -50,6 +50,11 @@ interface exists.
 | Automatic profile switch by title id | 🧭 planned |
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
+
+> **Status: temporary workaround.** Vehicle mode is a manual toggle (`V`) right now. It is
+> playable, but switching mid-drive is not the experience we are aiming for. Automatic vehicle
+> detection is an active work item ([issue #5](https://github.com/rbalage/mkb-global/issues/5),
+> roadmap v0.5); the toggle stays as a fallback and as an accessibility option.
 
 ## See it in action
 
