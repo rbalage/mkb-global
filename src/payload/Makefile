@@ -14,6 +14,7 @@ endif
 ELF  := mkb.elf
 ROOT := ..
 SRC  := main.c \
+        $(ROOT)/app/gta6.c \
         $(ROOT)/app/state.c \
         $(ROOT)/common/log.c \
         $(ROOT)/config/config.c \

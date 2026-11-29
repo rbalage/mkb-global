@@ -142,6 +142,7 @@ static const cfg_spec_t k_specs[] = {
     { "safety.fail_limit",    SPEC_INT,   0,   10,    3 },
     { "webui.allow_write",    SPEC_BOOL,  0.0, 1.0,   0 },
     { "webui.port",           SPEC_INT,   1,   65535, 8099 },
+    { "vehicle.auto",         SPEC_BOOL,  0.0, 1.0,   1 },
 };
 
 #define SPEC_COUNT (sizeof(k_specs) / sizeof(k_specs[0]))

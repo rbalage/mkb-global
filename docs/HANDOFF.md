@@ -30,8 +30,8 @@
 
 1. No attach ioctl: a detached USB device returns only on replug or reboot. The allow-list
    is mandatory.
-2. Vehicle mode is a **temporary** manual toggle (`V`); automatic detection is the next gameplay
-   milestone (roadmap v0.5, issue #5). The toggle remains as a fallback and accessibility option.
+2. Vehicle mode: automatic for GTA VI (flag read, `docs/GTA6.md`); `V` remains as a fallback and
+   disables auto for the session. Other titles still need the toggle.
 3. Sprint is `L3`; the game treats it as a click-toggle, so a second tap is needed for
    sprint.
 4. The HID descriptor parser is tested but not yet wired to the transport.

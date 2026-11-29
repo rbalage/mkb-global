@@ -21,6 +21,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "app/gta6.h"
 #include "app/state.h"
 #include "common/log.h"
 #include "common/pad.h"
@@ -383,8 +384,16 @@ static int mode_run(const char *config_path, const char *secs_arg)
     mouse_smooth_t msmooth = { 0 };
     uint8_t mouse_buttons = 0;
 
-    bool vehicle_mode = false;   /* V toggles: WASD = drive, mouse = aim/fire */
+    bool vehicle_mode = false;   /* V toggles: WASD = drive, mouse = look */
     bool prev_v = false;
+    bool auto_vehicle = have_cfg ? cfg_bool(&file, "vehicle", "auto", true) : true;
+    bool have_game = false;
+    uint32_t game_pid = 0;
+    uint64_t game_base = 0;
+    int auto_tick = 0;
+
+    if (auto_vehicle) log_info("run: automatic vehicle detection enabled");
+    else log_info("run: automatic vehicle detection disabled, use V");
 
     pad_input_t in = pad_input_neutral();
     unsigned frames = 0, reports = 0, submit_fail = 0;
@@ -424,6 +433,28 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (!got) break;
         }
 
+        /* ---- automatic vehicle detection (title-specific) ----------------- */
+        if (auto_vehicle && ++auto_tick >= 31) {
+            auto_tick = 0;
+            uint8_t flag = 0;
+            int ok = have_game ? gta6_vehicle_flag(game_pid, game_base, &flag) : -1;
+
+            if (ok != 0) {
+                bool was = have_game;
+                have_game = gta6_find(&game_pid, &game_base) == 0;
+                if (have_game && !was)
+                    log_info("run: game found (pid=%u base=0x%llx)", game_pid,
+                             (unsigned long long)game_base);
+                ok = have_game ? gta6_vehicle_flag(game_pid, game_base, &flag) : -1;
+            }
+            if (ok == 0 && flag != (uint8_t)vehicle_mode) {
+                vehicle_mode = flag != 0;
+                msmooth.x = msmooth.y = 0.0f;
+                state_set_mode(vehicle_mode);
+                log_info("run: auto vehicle mode %s (pid=%u)", vehicle_mode ? "ON" : "OFF", game_pid);
+            }
+        }
+
         /* A device that vanished must be released, otherwise hot-plug never
          * retries it (the pointer would still look valid). */
         if (kbd && kbd->errors > 8) {
@@ -447,7 +478,9 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 vehicle_mode = !vehicle_mode;
                 msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
-                log_info("run: vehicle mode %s", vehicle_mode ? "ON" : "OFF");
+                log_info("run: vehicle mode %s%s", vehicle_mode ? "ON" : "OFF",
+                         auto_vehicle ? " (auto disabled by manual toggle)" : "");
+                auto_vehicle = false;
             }
             prev_v = v_now;
 
@@ -473,15 +506,13 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 in.left_x = (uint8_t)(128 + (right - left) * 100);
                 in.left_y = 128;
 
-                ads = (mouse_buttons & 0x02) != 0;
-                if (mouse_buttons & 0x01) buttons |= PAD_BUTTON_R1; /* fire */
-                if (ads)                  buttons |= PAD_BUTTON_L1; /* aim  */
-                if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L1; /* holster */
+                /* Mouse stays a camera in a vehicle. Clicks no longer map to
+                 * L1/R1: L1 is hold-to-loadout, R1 is drive-by shooting and
+                 * both felt like accidental weapon pulls while driving. */
+                ads = false;
+                if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L3; /* middle = horn */
 
-                acc.ax = acc.ay = 0.0f;
-                msmooth.x = msmooth.y = 0.0f;
-                in.right_x = 128;
-                in.right_y = 128;
+                mouse_step_smooth(&acc, &cfg, false, &msmooth, &in.right_x, &in.right_y);
             } else {
                 buttons = mapping_buttons(kst.keys, kst.modifiers,
                                           k_default_binds,

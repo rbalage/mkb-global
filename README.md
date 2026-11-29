@@ -41,7 +41,7 @@ interface exists.
 | HID report-descriptor parser | ✅ |
 | Mouse aim: sensitivity, ADS multiplier, curve, deadzone, attack/release smoothing | ✅ |
 | WASD movement, key bindings, modifier bindings | ✅ |
-| Vehicle mode (throttle/brake/steer, drive-by aim/fire) | 🟡 **temporary** manual toggle (`V`) — automatic detection in progress |
+| Vehicle mode (throttle/brake/steer, mouse look) | ✅ manual (`V`) and **automatic** for GTA VI (experimental) |
 | Per-title profiles + hot reload | ✅ |
 | Safety guards (stuck key, pad re-registration) | ✅ |
 | In-game overlay menu | 🧭 planned |
@@ -53,10 +53,9 @@ interface exists.
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
 
-> **Status: temporary workaround.** Vehicle mode is a manual toggle (`V`) right now. It is
-> playable, but switching mid-drive is not the experience we are aiming for. Automatic vehicle
-> detection is an active work item ([issue #5](https://github.com/rbalage/mkb-global/issues/5),
-> roadmap v0.5); the toggle stays as a fallback and as an accessibility option.
+> **Vehicle detection:** for GTA VI the payload reads the game's own on-foot/in-vehicle flag
+> ([details](docs/GTA6.md)) and switches automatically; `V` remains as a manual fallback and
+> disables auto for the session. Other titles use the toggle until their offsets are known.
 
 ## See it in action
 
@@ -119,6 +118,7 @@ make -C tools/sim check          # aim golden files
 |---|---|
 | [docs/ARCH.md](docs/ARCH.md) | components, threading, configuration |
 | [docs/HID.md](docs/HID.md) | report formats, ugen transport, probing |
+| [docs/GTA6.md](docs/GTA6.md) | automatic vehicle detection (RVAs, safety, credits) |
 | [docs/BINDINGS.md](docs/BINDINGS.md) | profile format, community hub, menu plan |
 | [docs/WEBUI.md](docs/WEBUI.md) | web UI endpoints, security model, delivery plan |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | release plan and research items |
