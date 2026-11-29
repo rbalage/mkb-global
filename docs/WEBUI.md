@@ -77,12 +77,14 @@ Body: a profile valid against `bindings/schema.json`. Written to
 
 ## Delivery plan
 
-**W1 is implemented** (payload 0.2.0 branch): embedded dashboard, live pad state at 5 Hz,
-token enforcement, host tests for the parser, the routes and the JSON shape.
+**W1 and W2 are implemented**: embedded dashboard with smoothed stick animation (poll 8 Hz,
+interpolated at 60 fps), live state, token enforcement, and a validated configuration API
+(`GET/PUT /api/config`). Writes are atomic (`config.ini.tmp` + rename) and are hot-applied by the
+input loop within a second. Tests cover the parser, routes, JSON shape, ranges and the 403 path.
 
 | Step | Deliverable |
 |---|---|
 | W1 | ✅ HTTP server module + request parser + `/api/version`, `/api/state`, read-only dashboard |
-| W2 | `/api/config` read/write with validation and hot apply |
+| W2 | ✅ `/api/config` read/write, range/type validation, atomic save, hot apply |
 | W3 | `/api/bindings` list/save with schema validation |
 | W4 | UI: dashboard, aim sliders, key capture, profile import/export |

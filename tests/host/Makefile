@@ -16,7 +16,7 @@ ifeq ($(SAN),1)
   LDFLAGS += -fsanitize=address,undefined
 endif
 
-TESTS := test_mapping test_hid test_hid_desc test_config test_profile test_guards test_robust test_http test_webui
+TESTS := test_mapping test_hid test_hid_desc test_config test_profile test_guards test_robust test_http test_webui test_json
 
 all: $(TESTS)
 
@@ -44,8 +44,11 @@ test_robust: test_robust.c ../../src/input/hid.c ../../src/config/config.c
 test_http: test_http.c ../../src/net/http.c
 	$(CC) $(CFLAGS) -pthread -o $@ $^ $(LDFLAGS) -pthread
 
-test_webui: test_webui.c ../../src/net/http.c ../../src/net/webui.c ../../src/app/state.c
+test_webui: test_webui.c ../../src/net/http.c ../../src/net/webui.c ../../src/app/state.c ../../src/net/json.c ../../src/config/config.c
 	$(CC) $(CFLAGS) -pthread -o $@ $^ $(LDFLAGS) -pthread
+
+test_json: test_json.c ../../src/net/json.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done

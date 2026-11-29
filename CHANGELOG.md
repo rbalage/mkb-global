@@ -9,6 +9,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Read-only local web dashboard: embedded page, `GET /api/version`, `GET /api/state`
   (live pad, counters, devices), optional LAN bind with token authentication
 - HTTP server module with a request parser, JSON escaping and host tests
+- Configuration API: `GET/PUT /api/config` with type/range validation, atomic save and hot apply
+- Dashboard: smoothed stick animation (8 Hz polling interpolated at 60 fps)
 
 ### Planned
 - Automatic vehicle detection to replace the **temporary** manual `V` toggle (issue #5)

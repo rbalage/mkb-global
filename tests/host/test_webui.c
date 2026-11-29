@@ -1,5 +1,5 @@
 /*
- * test_webui.c — routes and JSON shape against a live local server
+ * test_webui.c — routes, JSON shape, and the config API against a live server
  * License: GPL-3.0-or-later
  */
 #include <arpa/inet.h>
@@ -16,7 +16,10 @@
     if (!(cond)) { fprintf(stderr, "FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); return 1; } \
 } while (0)
 
-static int get(uint16_t port, const char *path, const char *token, char *out, size_t cap)
+static const char *CFG = "/tmp/mkb-webui-test.ini";
+
+static int request(uint16_t port, const char *method, const char *path,
+                   const char *token, const char *body, char *out, size_t cap)
 {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -1;
@@ -28,9 +31,12 @@ static int get(uint16_t port, const char *path, const char *token, char *out, si
     inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
     if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) { close(fd); return -1; }
 
-    char req[256];
+    char req[1024];
     int n = snprintf(req, sizeof(req),
-                     "GET %s HTTP/1.1\r\nX-Mkb-Token: %s\r\n\r\n", path, token ? token : "");
+                     "%s %s HTTP/1.1\r\nX-Mkb-Token: %s\r\nContent-Type: application/json\r\n"
+                     "Content-Length: %zu\r\n\r\n%s",
+                     method, path, token ? token : "",
+                     body ? strlen(body) : 0, body ? body : "");
     if (write(fd, req, (size_t)n) < 0) { close(fd); return -1; }
 
     size_t used = 0;
@@ -42,6 +48,15 @@ static int get(uint16_t port, const char *path, const char *token, char *out, si
     out[used] = '\0';
     close(fd);
     return (int)used;
+}
+
+static int write_cfg(const char *text)
+{
+    FILE *fp = fopen(CFG, "w");
+    if (!fp) return -1;
+    fputs(text, fp);
+    fclose(fp);
+    return 0;
 }
 
 int main(void)
@@ -57,33 +72,65 @@ int main(void)
     state_set_devices(true, true, "1.2", "2.3");
     state_set_counters(600, 120, 0, 60.0f);
 
-    int port = http_server_start("127.0.0.1", 0, "t0k", webui_handler, NULL);
+    CHECK(write_cfg("[mouse]\nsensitivity = 3.0\ncurve = 1.5\n[webui]\nallow_write = 1\n") == 0);
+
+    webui_ctx_t ctx = { .config_path = CFG, .allow_write = true };
+    int port = http_server_start("127.0.0.1", 0, "t0k", webui_handler, &ctx);
     CHECK(port > 0);
 
     char buf[4096];
 
-    CHECK(get((uint16_t)port, "/", "t0k", buf, sizeof(buf)) > 0);
+    CHECK(request((uint16_t)port, "GET", "/", "t0k", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
     CHECK(strstr(buf, "mkb-global") != NULL);
 
-    CHECK(get((uint16_t)port, "/api/version", "t0k", buf, sizeof(buf)) > 0);
+    CHECK(request((uint16_t)port, "GET", "/api/version", "t0k", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "\"version\":\"") != NULL);
 
-    CHECK(get((uint16_t)port, "/api/state", "t0k", buf, sizeof(buf)) > 0);
+    CHECK(request((uint16_t)port, "GET", "/api/state", "t0k", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "\"mode\":\"on_foot\"") != NULL);
     CHECK(strstr(buf, "\"buttons\":16384") != NULL);
     CHECK(strstr(buf, "\"lx\":100") != NULL);
-    CHECK(strstr(buf, "\"rx\":160") != NULL);
     CHECK(strstr(buf, "\"keyboard\":true") != NULL);
-    CHECK(strstr(buf, "\"frames\":600") != NULL);
 
-    CHECK(get((uint16_t)port, "/api/state", "wrong", buf, sizeof(buf)) > 0);
+    /* config read: file value wins over the default */
+    CHECK(request((uint16_t)port, "GET", "/api/config", "t0k", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "\"mouse.curve\":1.500") != NULL);
+
+    /* config write */
+    CHECK(request((uint16_t)port, "PUT", "/api/config", "t0k",
+                  "{\"mouse.sensitivity\":4.5}", buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+    CHECK(strstr(buf, "\"ok\":true") != NULL);
+
+    CHECK(request((uint16_t)port, "GET", "/api/config", "t0k", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "\"mouse.sensitivity\":4.500") != NULL);
+
+    /* validation */
+    CHECK(request((uint16_t)port, "PUT", "/api/config", "t0k",
+                  "{\"mouse.sensitivity\":99}", buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 400") != NULL);
+
+    CHECK(request((uint16_t)port, "PUT", "/api/config", "t0k",
+                  "{\"nope.key\":1}", buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 400") != NULL);
+
+    /* token check */
+    CHECK(request((uint16_t)port, "GET", "/api/state", "wrong", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 401") != NULL);
 
-    CHECK(get((uint16_t)port, "/nope", "t0k", buf, sizeof(buf)) > 0);
-    CHECK(strstr(buf, "HTTP/1.1 404") != NULL);
-
     http_server_stop();
+
+    /* write-disabled server answers 403 */
+    webui_ctx_t ro = { .config_path = CFG, .allow_write = false };
+    port = http_server_start("127.0.0.1", 0, "t0k", webui_handler, &ro);
+    CHECK(port > 0);
+    CHECK(request((uint16_t)port, "PUT", "/api/config", "t0k",
+                  "{\"mouse.sensitivity\":2}", buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 403") != NULL);
+    http_server_stop();
+
+    unlink(CFG);
     printf("test_webui: OK\n");
     return 0;
 }

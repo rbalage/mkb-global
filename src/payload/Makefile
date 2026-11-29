@@ -24,6 +24,7 @@ SRC  := main.c \
         $(ROOT)/input/usb.c \
         $(ROOT)/mapping/guards.c \
         $(ROOT)/net/http.c \
+        $(ROOT)/net/json.c \
         $(ROOT)/net/webui.c \
         $(ROOT)/vpad/vpad.c
 

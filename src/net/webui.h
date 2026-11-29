@@ -5,7 +5,14 @@
 #ifndef MKB_WEBUI_H
 #define MKB_WEBUI_H
 
+#include <stdbool.h>
+
 #include "net/http.h"
+
+typedef struct {
+    const char *config_path; /* INI file to read and write */
+    bool        allow_write; /* false → PUT endpoints answer 403 */
+} webui_ctx_t;
 
 /* HTTP handler for the UI and JSON API. Pass to http_server_start(). */
 void webui_handler(const http_request_t *req, http_response_t *res, void *ctx);

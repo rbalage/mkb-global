@@ -14,7 +14,7 @@
 | Docs | ✅ architecture, safety, HID, VDI, bindings, test plan, roadmap, review |
 | Bindings schema + reference profile | ✅ `bindings/` |
 | Web dashboard (read-only) | ✅ live on port 8099, token auth, 9 host suites |
-| Configuration UI (write) | 🧭 next: v0.3 W2 |
+| Configuration API (write) | ✅ v0.3 W2: validated, atomic, hot-applied |
 | Overlay menu | 🧭 v1.0 |
 
 ## Verified on hardware
@@ -38,8 +38,8 @@
 
 ## Next step
 
-v0.3 W2/W3: `PUT /api/config` (validated, hot-applied) and `/api/bindings` (list/save JSON
-profiles), then the editor page (W4).
+v0.3 W3: `/api/bindings` (list/save JSON profiles, schema validation), then W4: key capture
+and the full editor page.
 
 ## Decisions
 

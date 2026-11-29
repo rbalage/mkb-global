@@ -37,6 +37,12 @@ int cfg_load(cfg_t *cfg, const char *path);
  * Returns true when a reload happened. */
 bool cfg_reload_if_changed(cfg_t *cfg, const char *path);
 
+/* Sets or adds a key; returns 0 on success, -1 if there is no room. */
+int cfg_set(cfg_t *cfg, const char *section, const char *key, const char *value);
+
+/* Writes all sections/keys back to <path>. Comments are not preserved. */
+int cfg_save(const cfg_t *cfg, const char *path);
+
 /* Section "profile:<title_id>" or NULL. */
 const cfg_section_t *cfg_profile(const cfg_t *cfg, const char *title_id);
 

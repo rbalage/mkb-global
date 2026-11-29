@@ -98,6 +98,54 @@ bool cfg_reload_if_changed(cfg_t *cfg, const char *path)
     return cfg_load(cfg, path) == 0;
 }
 
+int cfg_set(cfg_t *cfg, const char *section, const char *key, const char *value)
+{
+    if (!cfg || !section || !key || !value) return -1;
+
+    cfg_section_t *s = find_section(cfg, section, true);
+    if (!s) return -1;
+
+    for (int i = 0; i < s->count; i++) {
+        if (strcmp(s->items[i].key, key) == 0) {
+            snprintf(s->items[i].value, sizeof(s->items[i].value), "%s", value);
+            return 0;
+        }
+    }
+    if (s->count >= CFG_MAX_KEYS) return -1;
+
+    cfg_kv_t *kv = &s->items[s->count++];
+    snprintf(kv->key, sizeof(kv->key), "%s", key);
+    snprintf(kv->value, sizeof(kv->value), "%s", value);
+    return 0;
+}
+
+int cfg_save(const cfg_t *cfg, const char *path)
+{
+    if (!cfg || !path) return -1;
+
+    char tmp[256];
+    snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+
+    FILE *fp = fopen(tmp, "w");
+    if (!fp) return -1;
+
+    for (int i = 0; i < cfg->count; i++) {
+        const cfg_section_t *s = &cfg->sections[i];
+        fprintf(fp, "[%s]\n", s->name);
+        for (int k = 0; k < s->count; k++)
+            fprintf(fp, "%s = %s\n", s->items[k].key, s->items[k].value);
+        fputc('\n', fp);
+    }
+    fflush(fp);
+    fclose(fp);
+
+    if (rename(tmp, path) != 0) {
+        remove(tmp);
+        return -1;
+    }
+    return 0;
+}
+
 const cfg_section_t *cfg_profile(const cfg_t *cfg, const char *title_id)
 {
     if (!cfg || !title_id || !*title_id) return NULL;

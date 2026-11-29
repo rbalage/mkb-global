@@ -47,7 +47,8 @@ interface exists.
 | In-game overlay menu | 🧭 planned |
 | Community binding hub + download | 🧭 planned |
 | Local web dashboard (live pad, stats, token auth) | ✅ read-only |
-| Configuration editing in the UI | 🧭 next (v0.3 W2) |
+| Configuration editing in the UI (aim sliders) | ✅ v0.3 W2 |
+| Binding editor in the UI | 🧭 v0.3 W3/W4 |
 | Automatic profile switch by title id | 🧭 planned |
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
