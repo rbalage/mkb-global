@@ -3,6 +3,15 @@
   "updated": "2026-11-29",
   "profiles": [
     {
+      "id": "gta6",
+      "name": "GTA VI — on foot + vehicle",
+      "title_id": "PPSA38500",
+      "author": "mkb-global",
+      "version": "1.0.0",
+      "file": "gta6.json",
+      "sha256": "c719ae4a7e06d6977761b2bca825d0e10b5a68a35fd27e0e532e713e9e1e765b"
+    },
+    {
       "id": "ps5-default",
       "name": "PS5 default (on foot + vehicle)",
       "title_id": "*",

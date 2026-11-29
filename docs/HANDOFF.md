@@ -94,9 +94,18 @@ import). The input loop reads keys, modifiers, mouse buttons and vehicle keys fr
 profile, and hot-reloads it when the file or `[bindings] active` changes. Remaining: key capture,
 title-based auto-selection (`<title_id>.json`), and the community hub.
 
+## Next console session
+
+- Upload the new payload (slot + `/data/mkb/`) and the profiles:
+  `bindings/gta6.json` → `/data/mkb/bindings/PPSA38500.json` (auto-select),
+  `bindings/ps5-default.json` → `/data/mkb/bindings/ps5-default.json`.
+- Test key capture, the Profiles card and the Community card (SHA-256 install).
+- Test title auto-selection: start GTA VI with `[bindings] active` empty and check
+  `bindings: auto-selected 'gta6' for PPSA38500` in the log.
+
 ## Next step
 
-v0.3 W4: key capture in the dashboard; then v0.4: title-based profiles and the community hub.
+v0.4: server-side hub cache (optional), more seed profiles, then the overlay.
 
 ## Decisions
 

@@ -7,6 +7,7 @@
 
 #include <pthread.h>
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
 #include <time.h>
@@ -115,6 +116,8 @@ static volatile int    g_stop;
 static bool            g_running;
 static bool            g_valid;
 static uint8_t         g_flag;
+static bool            g_title_valid;
+static char            g_title[16];
 
 static void sleep_ms(unsigned ms)
 {
@@ -139,11 +142,16 @@ static void *watch_thread(void *arg)
             if (gta6_find(&pid, &base) == 0) {
                 found = true;
                 fails = 0;
+                pthread_mutex_lock(&g_lock);
+                g_title_valid = true;
+                snprintf(g_title, sizeof(g_title), "%s", GTA6_TITLE_ID);
+                pthread_mutex_unlock(&g_lock);
                 log_info("gta6: game found (pid=%u base=0x%llx)", pid,
                          (unsigned long long)base);
             } else {
                 pthread_mutex_lock(&g_lock);
                 g_valid = false;
+                g_title_valid = false;
                 pthread_mutex_unlock(&g_lock);
                 clock_gettime(CLOCK_MONOTONIC, &t1);
                 long ms = (t1.tv_sec - t0.tv_sec) * 1000L + (t1.tv_nsec - t0.tv_nsec) / 1000000L;
@@ -166,6 +174,7 @@ static void *watch_thread(void *arg)
             fails = 0;
             pthread_mutex_lock(&g_lock);
             g_valid = false;
+            g_title_valid = false;
             pthread_mutex_unlock(&g_lock);
             log_warn("gta6: lost the game process, rescanning");
         }
@@ -198,6 +207,16 @@ bool gta6_watch_get(uint8_t *flag)
     pthread_mutex_lock(&g_lock);
     valid = g_valid;
     if (flag) *flag = g_flag;
+    pthread_mutex_unlock(&g_lock);
+    return valid;
+}
+
+bool gta6_watch_title(char out[16])
+{
+    bool valid;
+    pthread_mutex_lock(&g_lock);
+    valid = g_title_valid;
+    if (valid && out) memcpy(out, g_title, 16);
     pthread_mutex_unlock(&g_lock);
     return valid;
 }

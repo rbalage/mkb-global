@@ -18,6 +18,9 @@ jobs:
       - name: Host tests
         run: make -C tests/host test
 
+      - name: Validate bindings
+        run: python3 scripts/validate_bindings.py
+
       - name: Build image
         run: docker build -t ps5-mkb-build .
 

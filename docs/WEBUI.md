@@ -80,6 +80,11 @@ other than `0.0.0.0` is used as-is. The same text goes to `mkb.log`.
 - **Dashboard:** device status, current mode, live pad visualisation, fps/frames.
 - **Aim:** sensitivity, ADS multiplier, curve, deadzone, vertical ratio, smoothing, analog gain —
   sliders with instant apply.
+- **Profiles:** list / activate / edit / delete, a JSON editor, and key capture (press a key,
+  choose a pad button, it is appended to the profile).
+- **Community:** reads the repository's `bindings/index.json`, downloads a profile in the browser,
+  verifies its SHA-256 and installs it (`PUT /api/bindings/<id>`), optionally activating it. The
+  payload needs no TLS stack; the browser does the fetch.
 - **How to use:** a full card with the controls, vehicle mode, hotwire steps and troubleshooting
   (no input in game / "no controller connected").
 - **Bindings:** key capture (“press a key”), per-action rows, vehicle section, save/export.

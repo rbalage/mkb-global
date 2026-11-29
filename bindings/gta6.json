@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "gta6",
+  "name": "GTA VI — on foot + vehicle",
+  "author": "mkb-global",
+  "description": "Grand Theft Auto VI (PPSA38500). Same layout as the PS5 default, tuned on the tested 01.002.001 build. Hotwiring uses the analog stick mode: hold Left Alt.",
+  "game": {
+    "title_id": "PPSA38500",
+    "name": "Grand Theft Auto VI",
+    "versions": ["01.002.001"]
+  },
+  "mouse": {
+    "sensitivity": 3.0,
+    "ads_multiplier": 0.45,
+    "curve": 1.0,
+    "deadzone": 0.5,
+    "max_step": 127,
+    "y_ratio": 100,
+    "smoothing": 0.6,
+    "invert_y": false
+  },
+  "keys": [
+    { "key": "space", "button": "cross", "note": "jump / climb" },
+    { "key": "e", "button": "square", "note": "melee / interact" },
+    { "key": "f", "button": "triangle", "note": "enter / exit vehicle" },
+    { "key": "c", "button": "r1", "note": "cover / drive-by" },
+    { "key": "tab", "button": "touchpad", "note": "map" },
+    { "key": "escape", "button": "options", "note": "pause" },
+    { "key": "enter", "button": "create", "note": "WAiNK / photo" },
+    { "key": "m", "button": "ps", "note": "system menu" },
+    { "key": "up", "button": "up", "note": "phone / zoom in" },
+    { "key": "down", "button": "down", "note": "objective" },
+    { "key": "left", "button": "left", "note": "radio / shoulder" },
+    { "key": "right", "button": "right", "note": "partner menu" },
+    { "key": "g", "button": "r3", "note": "look behind" }
+  ],
+  "modifiers": {
+    "shift": "l3",
+    "ctrl": "circle"
+  },
+  "mouse_buttons": {
+    "left": { "pad": "r2", "analog": 255 },
+    "right": { "pad": "l2", "analog": 255 },
+    "middle": { "pad": "l1" }
+  },
+  "vehicle": {
+    "throttle": "w",
+    "brake": "s",
+    "steer_left": "a",
+    "steer_right": "d"
+  },
+  "tags": ["gta6", "third-person", "driving"]
+}

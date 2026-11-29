@@ -25,8 +25,8 @@
 - [x] Aim controls: velocity model, radial shaping, ADS, dead zone, vertical ratio, smoothing
 - [x] Analog (mini-game) controls: gain, max, gate, settle lock, step, rate, mirror
 - [x] Payload Manager local slot
-- [ ] Bindings loader: JSON profiles from `/data/mkb/bindings/`
-- [ ] Key capture and profile import/export
+- [x] Bindings loader: JSON profiles from `/data/mkb/bindings/`
+- [x] Key capture and profile import/export
 - [ ] Key-name parsing (`space`, `e`, `up`, `0x2C`) and validation
 - [ ] Mobile layout, Hungarian + English strings
 
@@ -34,8 +34,8 @@
 
 ## v0.4 — community hub
 
-- [ ] `bindings/index.json` with id, title id, author, version, checksum
-- [ ] Download by title id, checksum verify, offline cache
+- [x] `bindings/index.json` with id, title id, author, version, checksum
+- [x] Browser-side download + SHA-256 verification + install (no TLS in the payload)
 - [ ] Submission + review flow (issue form → PR, CI schema validation)
 - [ ] “Report a broken binding” path
 - [ ] Curated defaults per genre (shooter, racing, third-person)

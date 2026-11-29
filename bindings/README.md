@@ -34,8 +34,24 @@ gta6-vehicle.json
 - [ ] No duplicates that shadow an existing id
 - [ ] `description` says what the profile is for and any known caveats
 
-## How the client will consume it (planned)
+## How the client consumes it
 
-The payload ships with a small index (`index.json`) and reads profiles from
-`/data/mkb/bindings/`. A later release adds download-by-title-id from this repository's
-raw URLs, with a checksum check and an offline cache.
+The payload reads profiles from `/data/mkb/bindings/<id>.json` (or `<title_id>.json` for
+automatic selection). The dashboard's **Community** card fetches `index.json` and the profile
+files from this repository in the browser, verifies the SHA-256 from the index, and installs
+them through `PUT /api/bindings/<id>` — the payload itself needs no TLS client.
+
+Run the same checks locally before opening a PR:
+
+```bash
+python3 scripts/validate_bindings.py
+```
+
+After adding or editing a profile, refresh the index (ids and hashes):
+
+```bash
+python3 scripts/validate_bindings.py --update
+```
+
+Naming note: auto-selection looks for `<title_id>.json`, but the hub uses descriptive ids.
+Either name a file `PPSA38500.json` for auto-load, or activate it once in the dashboard.

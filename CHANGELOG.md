@@ -13,6 +13,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - The input loop uses the active profile for key bindings, modifier buttons, mouse buttons,
   vehicle keys and (at activation) the mouse parameters; the file is hot-reloaded when edited
 - Built-in layout and `bindings/ps5-default.json` share one table (`binding_builtin_keys`)
+- **Key capture** in the dashboard: focus the field, press a key, choose a pad button, add it to
+  the profile JSON in the editor
+- **Community card**: reads `bindings/index.json` from GitHub, downloads a profile in the browser,
+  verifies its SHA-256, installs and optionally activates it (no HTTP/TLS client in the payload)
+- **GTA VI seed profile** (`bindings/gta6.json`, `PPSA38500`) and an updated hub index
+- **Automatic profile by title**: with `[bindings] auto = 1` and no explicit active profile, the
+  GTA VI title loads `<title_id>.json` when the game is found (vehicle watcher title)
+- `scripts/validate_bindings.py`: schema mirror, duplicate ids, index checksums; wired into CI
 
 ### Planned
 - In-game overlay menu (after the local web UI)

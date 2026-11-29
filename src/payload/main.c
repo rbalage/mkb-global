@@ -421,6 +421,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
     binding_t bind;
     binding_defaults(&bind);
     char active_id[64] = "";
+    char auto_title[16] = "";
+    bool bind_auto = have_cfg ? cfg_bool(&file, "bindings", "auto", true) : true;
     time_t bind_mtime = 0;
     if (have_cfg) {
         snprintf(active_id, sizeof(active_id), "%s",
@@ -897,9 +899,28 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 }
             }
 
+            /* title-based auto-selection (GTA VI for now; only without an
+             * explicit [bindings] active profile) */
+            if (bind_auto && !active_id[0]) {
+                char title[16];
+                if (gta6_watch_title(title) && strcmp(title, auto_title) != 0) {
+                    char bp[512];
+                    snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, title);
+                    binding_t nb;
+                    char berr[160];
+                    if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
+                        bind = nb;
+                        binding_mouse_apply(&cfg, &bind);
+                        log_info("bindings: auto-selected '%s' for %s", bind.id, title);
+                    }
+                    snprintf(auto_title, sizeof(auto_title), "%s", title);
+                }
+            }
+
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
 
+                bind_auto = cfg_bool(&file, "bindings", "auto", bind_auto);
                 char want_id[64];
                 snprintf(want_id, sizeof(want_id), "%s",
                          cfg_str(&file, "bindings", "active", ""));

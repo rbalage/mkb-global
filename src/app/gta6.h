@@ -34,4 +34,7 @@ void gta6_watch_stop(void);
 /* Latest published flag. Returns true when it is fresh and plausible. */
 bool gta6_watch_get(uint8_t *flag);
 
+/* Title id of the running game (currently GTA VI), for profile auto-select. */
+bool gta6_watch_title(char out[16]);
+
 #endif /* MKB_GTA6_H */
