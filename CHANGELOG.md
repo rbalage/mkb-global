@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to this project are documented here.
+Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: [SemVer](https://semver.org/).
+
+## [Unreleased]
+
+### Planned
+- In-game overlay menu (after the local web UI)
+- Community binding hub: `bindings/index.json`, download + checksum cache
+- Automatic profile switch by title id
+- Vehicle auto-detection research (game memory), manual toggle stays as fallback
+
+## [0.2.0] — 2026-11-29
+
+### Added
+- Virtual DualSense output via `/dev/hid` (`HID_ADD_DEVICE` / `HID_INSERT_DATA`)
+- USB HID input over FreeBSD `ugen`: multi-interface claim, all-endpoint read,
+  device descriptor probe, VID:PID allow-list
+- Keyboard decoders: boot report and report-id-prefixed dongle layout
+- Mouse decoders: boot report and 8-byte int16-delta dongle layout
+- HID report-descriptor parser and report decoder (keyboard arrays, mouse fields,
+  composite report ids)
+- Mapping engine: rate-control stick output, curve, deadzone, ADS multiplier, invert,
+  WASD left stick, key and modifier bindings, vehicle mode
+- Safety guards: stuck-key latch, pad re-registration after failed injections
+- INI configuration with per-title profiles and change detection
+- Host test suite (7 C suites + aim golden files) and sanitizer job in CI
+- Aim simulator (`tools/sim`) with golden output
+- Documentation set: architecture, safety, VDI, HID, bindings, test plan, roadmap
+- Community binding schema, reference profile, submission rules
+
+### Changed
+- Stuck-key guard latches until physical release (prevents auto-repeat)
+- Link-loss neutral frame only on device read errors, not on input silence
+
+### Fixed
+- Virtual pad slot reuse could overwrite an active pad
+- Long button holds were released after the link timeout (broke cutscene skip)
+- Options placed after a mode were ignored
+
+## [0.1.0] — 2026-11-29
+
+### Added
+- Repository scaffold, safety contract, S0 environment probe payload

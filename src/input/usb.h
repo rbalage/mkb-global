@@ -28,8 +28,12 @@ typedef struct {
     uint16_t pid;
     bool     claimed;
     int      ctrl_fd;            /* control node, kept open while claimed */
-    int      in_fd;              /* interrupt IN endpoint, -1 if none */
+    int      in_fd;              /* first open IN endpoint (compat) */
     int      in_ep;
+    int      in_fds[USB_MAX_ENDPOINT + 1]; /* all readable endpoint nodes */
+    int      in_eps[USB_MAX_ENDPOINT + 1];
+    int      in_count;
+    unsigned errors;             /* hard read errors since open */
 } usb_dev_t;
 
 /* Fills out[] with the devices it can identify. Returns the count, or -errno. */
@@ -41,6 +45,10 @@ int usb_open(usb_dev_t *dev);
 
 /* Non-blocking read. >0 bytes, 0 = nothing pending, <0 = gone. */
 int usb_read(usb_dev_t *dev, uint8_t *buf, size_t len);
+
+/* Non-blocking read across every open endpoint of the device.
+ * On data: returns bytes and stores the endpoint number in *ep. */
+int usb_read_any(usb_dev_t *dev, int *ep, uint8_t *buf, size_t len);
 
 /* Closes endpoint + control node (the driver reattaches on next enumeration or
  * reboot; ugen does not provide an explicit reattach). */

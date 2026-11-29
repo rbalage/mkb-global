@@ -1,155 +1,133 @@
 <p align="center">
-  <img src="docs/assets/hero.svg" alt="mkb-global" width="100%">
+  <img src="docs/assets/hero.svg" alt="mkb-global — neon key art" width="100%">
 </p>
 
-<h1 align="center">mkb-global</h1>
+<h1 align="center">
+  <img src="docs/assets/icon.svg" alt="" width="44" valign="middle">
+  mkb-global
+</h1>
 
 <p align="center">
-  <b>Mouse + keyboard for every game on a jailbroken PS5 — one payload, one virtual DualSense.</b><br>
-  No game patches. No system-code patches. No firmware changes.
+  <b>Mouse and keyboard for any game on a jailbroken PS5.</b><br>
+  One payload, one virtual DualSense, no game patches and no firmware changes.
 </p>
 
 <p align="center">
-  <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-38e1c6">
+  <img alt="version" src="https://img.shields.io/badge/version-0.2.0-ff5ad0">
   <a href="https://github.com/rbalage/mkb-global/actions/workflows/build.yml"><img alt="build" src="https://github.com/rbalage/mkb-global/actions/workflows/build.yml/badge.svg"></a>
-  <img alt="status" src="https://img.shields.io/badge/status-S0%20probe-8b7cff">
-  <img alt="platform" src="https://img.shields.io/badge/platform-PS5%20(11.20)-1f2a45">
-  <img alt="language" src="https://img.shields.io/badge/language-C11-555">
+  <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-2af0ff">
+  <img alt="platform" src="https://img.shields.io/badge/platform-PS5-1f2a45">
+  <img alt="status" src="https://img.shields.io/badge/status-beta-8b7cff">
 </p>
 
 ---
 
-## Why
+## What it is
 
-A PS5 does not let a game use a mouse and keyboard unless the developer implemented it. GTA VI
-does not. Hardware adapters solve this by pretending to be a controller — we do the same thing,
-in software, at the system level.
+A PS5 payload that registers a **virtual DualSense** through the console's own virtual-device
+interface and feeds it from a USB mouse and keyboard. The system sees a normal controller, so
+the input reaches **every game** — no per-title patching, no code injection, no firmware edits.
 
-The console exposes a virtual-device interface on `/dev/hid`. A payload can register a controller
-there and feed it input. **The system treats it as a real DualSense**, so the input reaches the
-system UI and every game, without touching game or system code.
+Validated on firmware 11.20; the approach is firmware-agnostic as long as the virtual-device
+interface exists.
 
-| Rejected approach | Why not |
+## Features
+
+| Area | Status |
 |---|---|
-| Patch the shared `libScePad` module | kernel text patch → panic risk, affects system UI |
-| Inject code into each game | not global, per-title work |
-| Hardware adapter | out of scope (software only) |
+| Virtual DualSense output (`/dev/hid` ioctls) | ✅ |
+| USB mouse/keyboard input over `ugen` (multi-endpoint, allow-list) | ✅ |
+| Keyboard + mouse decoders (boot protocol and dongle layouts) | ✅ |
+| HID report-descriptor parser | ✅ |
+| Mouse aim: sensitivity, ADS multiplier, curve, deadzone | ✅ |
+| WASD movement, key bindings, modifier bindings | ✅ |
+| Vehicle mode (throttle/brake/steer, drive-by aim/fire) | ✅ manual toggle (`V`) |
+| Per-title profiles + hot reload | ✅ |
+| Safety guards (stuck key, pad re-registration) | ✅ |
+| In-game overlay menu | 🧭 planned |
+| Community binding hub + download | 🧭 planned |
+| Local web configuration UI | 🧭 planned |
+| Automatic profile switch by title id | 🧭 planned |
+
+Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
 
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/architecture.svg" alt="Architecture: USB HID → ugen → mapping → /dev/hid virtual pad → every game" width="100%">
+  <img src="docs/assets/architecture.svg" alt="USB HID → ugen → mapping → /dev/hid virtual pad → every game" width="100%">
 </p>
 
-1. **Input** — USB mouse/keyboard appear as FreeBSD `ugen` nodes (`/dev/usb/…`). The PS5 has no
-   `/dev/uhid`, so the payload detaches Sony's HID driver for the devices on its own VID:PID list,
-   claims the interface and reads the interrupt endpoint.
-2. **Mapping** — keys become pad buttons, mouse motion becomes the right stick, with sensitivity,
-   ADS multiplier, deadzone, response curve and per-title profiles.
-3. **Output** — the payload registers a virtual DualSense via `/dev/hid` ioctls and injects a
-   report at 60 Hz. On exit it removes the pad and reattaches the USB driver.
+1. **Input** — USB devices appear as FreeBSD `ugen` nodes. The PS5 has no `/dev/uhid`, so the
+   payload claims only allow-listed devices and reads their interrupt endpoints.
+2. **Mapping** — keys become buttons, mouse motion becomes the right stick, with curves and
+   per-title profiles.
+3. **Output** — a virtual DualSense is registered through `/dev/hid` and injected at 60 Hz.
+   On exit the pad is removed; a reboot leaves no trace.
 
-Result: the console sees a normal controller. Everything downstream is unchanged.
+## Default bindings
 
-## Status
+| Input | Pad |
+|---|---|
+| WASD | left stick |
+| Mouse | right stick |
+| Left / right / middle click | R2 (fire) / L2 (aim) / L1 (loadout) |
+| Space · E · F · C | Cross · Square · Triangle · R1 |
+| Shift · Ctrl | L3 (sprint) · Circle (crouch) |
+| Arrows · G | D-pad · R3 (look behind) |
+| Tab · Esc | Touchpad (map) · Options (pause) |
+| **V** | toggle vehicle mode (W/S throttle, A/D steer, mouse aims) |
 
-| ID | Milestone | State |
-|---|---|---|
-| **S0** | Toolchain + probe payload (`/dev` inventory) | ✅ built · ⏳ not yet run on hardware |
-| **S1** | Create / destroy a virtual DualSense | 🟡 code written (`--vpad-test`) · ⏳ not tested |
-| **S2** | Inject a button press (navigate the UI) | 🟡 code written (`--vpad-press`) · ⏳ not tested |
-| **S3** | Read USB mouse/keyboard over ugen | 🟡 transport + `--hid-probe` written · ⏳ not tested |
-| **S4** | Mouse → right stick, keys → buttons (GTA VI) | ⬜ |
-| **S5** | Profiles, curves, hot-reload config | ✅ engine, profiles, change detection (title detection pending) |
-| **S6** | Stability (1 h), packaging, autoload | ⬜ |
-
-Nothing here is hardware-verified yet; unverified behaviour is labelled **NOT TESTED** in the docs.
-
-## Safety
-
-This project is deliberately boring where it matters: it runs in RAM, writes nothing to
-`/system*`, `app.db` or `/user/app`, patches no code, removes its virtual pad on exit, and ships no
-persistent installer. Worst realistic case is a kernel panic and a reboot. Full threat/rollback
-matrix: [`docs/SAFETY.md`](docs/SAFETY.md). Runtime guards release a stuck button, send a
-neutral frame when the input link goes quiet, and re-register the pad if injection starts failing.
-
-## Repository layout
-
-```
-mkb-global/
-├── AGENTS.md            project rules + safety contract
-├── CREDITS.md           prior art and tooling attribution
-├── Dockerfile           Ubuntu 24.04 + clang-18/lld-18 + PS5 payload SDK
-├── docs/
-│   ├── ARCH.md          architecture and open questions
-│   ├── HID.md           report formats and transport notes
-│   ├── ROADMAP.md       what can be built before the console is available
-│   ├── SAFETY.md        risk matrix, rollback, emergency steps
-│   ├── VDI.md           /dev/hid virtual-device interface notes
-│   ├── TESTPLAN.md      S0…S6 with pass criteria
-│   └── HANDOFF.md       current state, next step, incidents
-├── scripts/             build / deploy / log fetch
-├── src/probe/           S0 probe payload
-├── src/payload/         S1/S2 payload (virtual pad modes)
-├── src/{vpad,mapping,input,config,common}/   modules
-├── tests/host/          pure-module unit tests (no SDK)
-├── tests/golden/        aim-pipeline fixtures and expected output
-├── tools/sim/           host simulator (golden-file checks)
-└── config.example.ini   sample configuration
-```
+Profiles can rebind all of it; see [`bindings/`](bindings/).
 
 ## Quick start
 
-Requires Docker (or colima on macOS) and a PS5 with a payload loader.
-
 ```bash
-./scripts/build.sh                       # starts colima on demand, stops it afterwards
+./scripts/build.sh                          # docker or colima, VM on demand
 PS5_IP=<console-ip> ./scripts/deploy.sh --ftp
 PS5_IP=<console-ip> ./scripts/fetch-logs.sh
 ```
 
-Native build against a local SDK:
+On the console, `mkb.elf` reads its mode from `/data/mkb/mode` (a payload loader cannot pass
+arguments), for example `run 900` or `vpad-test`. Step-by-step: [`docs/FIRST-RUN.md`](docs/FIRST-RUN.md).
+
+Run the tests without any console:
 
 ```bash
-export PS5_PAYLOAD_SDK=/opt/ps5-payload-sdk
-make -C src/probe
+make -C tests/host test          # 7 suites
+make -C tests/host clean test SAN=1
+make -C tools/sim check          # aim golden files
 ```
 
 ## Documentation
 
 | File | Contents |
 |---|---|
-| [docs/ARCH.md](docs/ARCH.md) | components, threading, config, research list |
-| [docs/HID.md](docs/HID.md) | report formats, ugen transport, testing without hardware |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | what can be built before the console is available |
-| [docs/SAFETY.md](docs/SAFETY.md) | what can go wrong, revert protocol, recovery |
-| [docs/VDI.md](docs/VDI.md) | `/dev/hid` API, report fields, unknowns |
-| [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone-by-milestone test plan |
+| [docs/ARCH.md](docs/ARCH.md) | components, threading, configuration |
+| [docs/HID.md](docs/HID.md) | report formats, ugen transport, probing |
+| [docs/BINDINGS.md](docs/BINDINGS.md) | profile format, community hub, menu plan |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | release plan and research items |
+| [docs/SAFETY.md](docs/SAFETY.md) | risks, rollback, recovery |
+| [docs/VDI.md](docs/VDI.md) | virtual-device interface notes |
+| [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone test matrix |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
-| [docs/REVIEW-2026-11-29.md](docs/REVIEW-2026-11-29.md) | code review findings and known limitations |
-| [docs/FIRST-RUN.md](docs/FIRST-RUN.md) | step-by-step first hardware session |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | build, style, PR rules |
+| [CHANGELOG.md](CHANGELOG.md) | release history |
 
-## Tests
+## Community
 
-The pure modules (mapping, HID decoders, config) run on any host:
+Bindings are data, not code: a JSON profile per game, validated by CI. Submissions go
+through the *Binding submission* issue template or a pull request. See [`bindings/README.md`](bindings/README.md).
 
-```bash
-make -C tests/host test        # 7 suites, no SDK needed
-make -C tests/host clean test SAN=1   # ASan + UBSan
-make -C tools/sim check        # aim-pipeline golden output
-```
+## Safety
 
-Hardware-facing code (virtual pad, ugen transport) is exercised by the S0–S6 plan.
+The payload runs in RAM, patches no code, writes nothing to `/system*`, `app.db` or
+`/user/app`, and removes its virtual pad on exit. The one lasting side effect is that a
+detached USB device returns only on replug or reboot — hence the strict VID:PID allow-list.
+Full matrix: [`docs/SAFETY.md`](docs/SAFETY.md).
 
-## Credits
+## Credits and license
 
-Virtual-pad research and implementations come from the community: **FGG-XSense** (interface
-discovery), **AnyController**, **PoorDS4 / Ghostcontrol** and **Ghostpad**. Build tooling:
-**ps5-payload-sdk**, **elfldr**, **ftpsrv**. See [CREDITS.md](CREDITS.md).
+Virtual-device research and prior art: **FGG-XSense**, **AnyController**, **PoorDS4 /
+Ghostcontrol**, **Ghostpad**. Tooling: **ps5-payload-sdk**, **elfldr**, **ftpsrv**.
+See [CREDITS.md](CREDITS.md).
 
-## License
-
-GPL-3.0-or-later — see [LICENSE](LICENSE).
-
-> Single-player, own-console use. No online play, no cheating in multiplayer, no Sony code or keys.
+GPL-3.0-or-later — see [LICENSE](LICENSE). Single-player, own-console use only.

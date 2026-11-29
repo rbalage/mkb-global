@@ -1,6 +1,6 @@
-# FIRST RUN — morning checklist
+# FIRST RUN — checklist
 
-> For the first hardware session. Use a **spare** keyboard/mouse. Nothing here writes to the
+For the first hardware session. Use a **spare** keyboard/mouse. Nothing here writes to the
 > system; the only lasting effect is a detached USB device until replug/reboot.
 
 ## 0. Before you start

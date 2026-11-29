@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "updated": "2026-11-29",
+  "profiles": [
+    {
+      "id": "ps5-default",
+      "name": "PS5 default (on foot + vehicle)",
+      "title_id": "*",
+      "author": "mkb-global",
+      "version": "1.0.0",
+      "file": "ps5-default.json",
+      "sha256": "4e0cb9892712aca74cb7690683efa7ac0f7ff3719e2186410e83bd536bb202a2"
+    }
+  ]
+}

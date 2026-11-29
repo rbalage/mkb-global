@@ -82,8 +82,8 @@ static int test_ads_reduces(void)
     cfg.max_step = 127.0f;
     cfg.ads_multiplier = 0.5f;
 
-    mouse_acc_t a = { .ax = 200.0f };
-    mouse_acc_t b = { .ax = 200.0f };
+    mouse_acc_t a = { .ax = 30.0f };
+    mouse_acc_t b = { .ax = 30.0f };
     uint8_t x1, y1, x2, y2;
     mouse_step(&a, &cfg, false, &x1, &y1);
     mouse_step(&b, &cfg, true, &x2, &y2);
@@ -116,9 +116,31 @@ static int test_buttons(void)
     b = mapping_buttons(keys, 0, binds, 2);
     CHECK(b == 0);
 
-    /* shift modifier -> L1 */
+    /* shift modifier -> L3 (sprint) */
     b = mapping_buttons(keys, 0x02, binds, 2);
-    CHECK((b & PAD_BUTTON_L1) != 0);
+    CHECK((b & PAD_BUTTON_L3) != 0);
+    /* ctrl modifier -> Circle */
+    b = mapping_buttons(keys, 0x01, binds, 2);
+    CHECK((b & PAD_BUTTON_CIRCLE) != 0);
+    return 0;
+}
+
+static int test_left_stick(void)
+{
+    uint8_t x = 0, y = 0;
+
+    uint8_t none[6] = { 0 };
+    CHECK(mapping_left_stick(none, &x, &y) == false);
+    CHECK(x == 128 && y == 128);
+
+    uint8_t w[6] = { 0x1A, 0, 0, 0, 0, 0 };
+    CHECK(mapping_left_stick(w, &x, &y) == true);
+    CHECK(y < 128 && x == 128);
+
+    uint8_t wd[6] = { 0x1A, 0x07, 0, 0, 0, 0 };
+    CHECK(mapping_left_stick(wd, &x, &y) == true);
+    CHECK(x > 128 && y < 128);
+    CHECK((x - 128) < 127); /* diagonal is shorter than a full axis push */
     return 0;
 }
 
@@ -132,6 +154,7 @@ int main(void)
     if (test_ads_reduces()) return 1;
     if (test_invert_y()) return 1;
     if (test_buttons()) return 1;
+    if (test_left_stick()) return 1;
     printf("test_mapping: OK\n");
     return 0;
 }

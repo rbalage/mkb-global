@@ -1,125 +1,116 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-labelledby="t">
-  <title id="t">mkb-global banner</title>
+  <title id="t">mkb-global — neon vice key art</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#080d1a"/>
-      <stop offset="0.55" stop-color="#0d1428"/>
-      <stop offset="1" stop-color="#101a33"/>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0620"/>
+      <stop offset="0.45" stop-color="#1a0b3a"/>
+      <stop offset="0.72" stop-color="#4b1060"/>
+      <stop offset="0.88" stop-color="#a01a63"/>
+      <stop offset="1" stop-color="#ff5a7a"/>
     </linearGradient>
-    <radialGradient id="g1" cx="0.28" cy="0.45" r="0.55">
-      <stop offset="0" stop-color="#38e1c6" stop-opacity="0.22"/>
-      <stop offset="1" stop-color="#38e1c6" stop-opacity="0"/>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fff2b0"/>
+      <stop offset="0.45" stop-color="#ffb648"/>
+      <stop offset="0.8" stop-color="#ff4f7a"/>
+      <stop offset="1" stop-color="#ff4f7a" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="g2" cx="0.78" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#8b7cff" stop-opacity="0.20"/>
-      <stop offset="1" stop-color="#8b7cff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="stroke" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6fe7d2"/>
-      <stop offset="1" stop-color="#8b7cff"/>
+    <linearGradient id="grid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5ad0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#2af0ff" stop-opacity="0.25"/>
     </linearGradient>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0 H0 V40" fill="none" stroke="#1d2745" stroke-width="1"/>
-    </pattern>
-    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="10"/>
-    </filter>
-    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="4" result="b"/>
+    <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2af0ff"/>
+      <stop offset="1" stop-color="#ff5ad0"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="18"/>
     </filter>
   </defs>
 
-  <rect width="1200" height="400" fill="url(#bg)"/>
-  <rect width="1200" height="400" fill="url(#grid)" opacity="0.55"/>
-  <rect width="1200" height="400" fill="url(#g1)"/>
-  <rect width="1200" height="400" fill="url(#g2)"/>
+  <rect width="1200" height="400" fill="url(#sky)"/>
 
-  <!-- horizon glow -->
-  <ellipse cx="600" cy="430" rx="620" ry="120" fill="#38e1c6" opacity="0.10" filter="url(#soft)"/>
+  <!-- sun -->
+  <circle cx="600" cy="292" r="150" fill="url(#sun)" opacity="0.95"/>
+  <g opacity="0.55" fill="#2a0a3a">
+    <rect x="450" y="236" width="300" height="5"/>
+    <rect x="450" y="252" width="300" height="7"/>
+    <rect x="450" y="270" width="300" height="9"/>
+  </g>
 
-  <!-- ================= controller (abstract, top-down) ================= -->
-  <g transform="translate(330 200)" fill="none" stroke="url(#stroke)" stroke-width="3" filter="url(#glow)" opacity="0.95">
-    <!-- body -->
-    <path d="M-150 -44
-             C-150 -86 -108 -104 -60 -104
-             H60
-             C108 -104 150 -86 150 -44
-             C150 6 132 44 104 66
-             C80 84 58 74 44 52
-             C30 30 18 24 0 24
-             C-18 24 -30 30 -44 52
-             C-58 74 -80 84 -104 66
-             C-132 44 -150 6 -150 -44 Z"
-          fill="#0e1729" fill-opacity="0.75"/>
-    <!-- touchpad -->
+  <!-- palms -->
+  <g fill="#0b0620" opacity="0.95">
+    <path d="M170 400 L176 250 q4 -18 10 -2 L196 400 Z"/>
+    <path d="M176 252 q-70 -30 -104 -6 q46 -6 68 10 q-40 -2 -58 14 q34 -6 58 2 q-26 16 -30 34 q26 -22 48 -22 q-8 16 4 30 q2 -24 16 -32 Z"/>
+    <path d="M1030 400 L1024 262 q-4 -18 -10 -2 L1004 400 Z"/>
+    <path d="M1024 264 q70 -30 104 -6 q-46 -6 -68 10 q40 -2 58 14 q-34 -6 -58 2 q26 16 30 34 q-26 -22 -48 -22 q8 16 -4 30 q-2 -24 -16 -32 Z"/>
+  </g>
+
+  <!-- perspective grid -->
+  <g stroke="url(#grid)" stroke-width="1.4" fill="none" opacity="0.75">
+    <path d="M0 330 H1200"/>
+    <path d="M0 348 H1200"/>
+    <path d="M0 370 H1200"/>
+    <path d="M0 396 H1200"/>
+    <path d="M600 300 L-140 400"/>
+    <path d="M600 300 L-40 400"/>
+    <path d="M600 300 L100 400"/>
+    <path d="M600 300 L260 400"/>
+    <path d="M600 300 L420 400"/>
+    <path d="M600 300 L600 400"/>
+    <path d="M600 300 L780 400"/>
+    <path d="M600 300 L940 400"/>
+    <path d="M600 300 L1100 400"/>
+    <path d="M600 300 L1340 400"/>
+  </g>
+
+  <!-- controller (wireframe) -->
+  <g transform="translate(600 190)" fill="none" stroke="url(#neon)" stroke-width="3" filter="url(#glow)">
+    <path d="M-150 -44 C-150 -86 -108 -104 -60 -104 H60 C108 -104 150 -86 150 -44
+             C150 6 132 44 104 66 C80 84 58 74 44 52 C30 30 18 24 0 24
+             C-18 24 -30 30 -44 52 C-58 74 -80 84 -104 66 C-132 44 -150 6 -150 -44 Z"
+          fill="#120a24" fill-opacity="0.62"/>
     <rect x="-34" y="-88" width="68" height="40" rx="8" opacity="0.85"/>
-    <!-- dpad -->
-    <g opacity="0.85" stroke-width="2.5">
-      <path d="M-96 -30 h20 v-20 h20 v20 h20 v20 h-20 v20 h-20 v-20 h-20 z" transform="translate(-6 -6)"/>
-    </g>
-    <!-- face buttons -->
-    <g stroke-width="2.5" opacity="0.85">
-      <circle cx="92" cy="-46" r="7"/><circle cx="112" cy="-26" r="7"/>
-      <circle cx="92" cy="-6" r="7"/><circle cx="72" cy="-26" r="7"/>
-    </g>
-    <!-- sticks -->
     <circle cx="-58" cy="16" r="24" opacity="0.9"/>
     <circle cx="58" cy="16" r="24" opacity="0.9"/>
-    <!-- triggers -->
-    <path d="M-150 -60 C-176 -66 -186 -50 -180 -34" opacity="0.7" stroke-width="2.5"/>
-    <path d="M150 -60 C176 -66 186 -50 180 -34" opacity="0.7" stroke-width="2.5"/>
-  </g>
-  <text x="330" y="330" text-anchor="middle" fill="#7f90b3" font="600 12px 'Inter',system-ui,sans-serif" letter-spacing="3">VIRTUAL DUALSENSE</text>
-
-  <!-- ================= mouse ================= -->
-  <g transform="translate(760 150)" fill="none" stroke="#6fe7d2" stroke-width="2.5" opacity="0.9">
-    <path d="M-34 -34
-             C-34 -58 -18 -70 0 -70
-             C18 -70 34 -58 34 -34
-             V18
-             C34 42 18 56 0 56
-             C-18 56 -34 42 -34 18 Z"
-          fill="#0e1729" fill-opacity="0.6"/>
-    <path d="M0 -70 V-16" stroke-width="2" opacity="0.7"/>
-    <rect x="-4" y="-52" width="8" height="22" rx="4" fill="#6fe7d2" fill-opacity="0.35" stroke="none"/>
-  </g>
-  <text x="760" y="252" text-anchor="middle" fill="#7f90b3" font="600 11px 'Inter',system-ui,sans-serif" letter-spacing="2.5">MOUSE</text>
-
-  <!-- ================= keyboard ================= -->
-  <g transform="translate(900 210)" fill="#0e1729" stroke="#8b7cff" stroke-width="2" opacity="0.9">
-    <rect x="-105" y="-70" width="210" height="92" rx="10" fill-opacity="0.55"/>
-    <!-- keys -->
-    <g stroke="none" fill="#8b7cff" opacity="0.55">
-      <rect x="-92" y="-58" width="20" height="14" rx="3"/><rect x="-68" y="-58" width="20" height="14" rx="3"/>
-      <rect x="-44" y="-58" width="20" height="14" rx="3"/><rect x="-20" y="-58" width="20" height="14" rx="3"/>
-      <rect x="4" y="-58" width="20" height="14" rx="3"/><rect x="28" y="-58" width="20" height="14" rx="3"/>
-      <rect x="52" y="-58" width="40" height="14" rx="3"/>
-      <rect x="-92" y="-38" width="30" height="14" rx="3"/><rect x="-58" y="-38" width="20" height="14" rx="3"/>
-      <rect x="-34" y="-38" width="20" height="14" rx="3"/><rect x="-10" y="-38" width="20" height="14" rx="3"/>
-      <rect x="14" y="-38" width="20" height="14" rx="3"/><rect x="38" y="-38" width="54" height="14" rx="3"/>
-      <rect x="-92" y="-18" width="44" height="14" rx="3"/><rect x="-44" y="-18" width="100" height="14" rx="3"/>
-      <rect x="60" y="-18" width="32" height="14" rx="3"/>
-      <rect x="-92" y="2" width="26" height="14" rx="3"/><rect x="-62" y="2" width="26" height="14" rx="3"/>
-      <rect x="18" y="2" width="26" height="14" rx="3"/><rect x="48" y="2" width="44" height="14" rx="3"/>
+    <g stroke-width="2.4" opacity="0.85">
+      <path d="M-104 -36 h18 v-18 h18 v18 h18 v18 h-18 v18 h-18 v-18 h-18 z"/>
+      <circle cx="92" cy="-46" r="6"/><circle cx="112" cy="-26" r="6"/>
+      <circle cx="92" cy="-6" r="6"/><circle cx="72" cy="-26" r="6"/>
     </g>
   </g>
-  <text x="900" y="330" text-anchor="middle" fill="#7f90b3" font="600 11px 'Inter',system-ui,sans-serif" letter-spacing="2.5">KEYBOARD</text>
 
-  <!-- ================= links ================= -->
-  <g stroke="#6fe7d2" stroke-width="2" fill="none" opacity="0.85">
-    <path d="M700 172 C600 172 560 150 500 152" stroke-dasharray="6 6"/>
-    <path d="M812 252 C740 262 640 280 566 268" stroke="#8b7cff" stroke-dasharray="6 6"/>
+  <!-- mouse + keyboard hints -->
+  <g transform="translate(880 150)" fill="none" stroke="#2af0ff" stroke-width="2.2" opacity="0.85">
+    <path d="M-26 -26 C-26 -46 -14 -56 0 -56 C14 -56 26 -46 26 -26 V14 C26 34 14 44 0 44
+             C-14 44 -26 34 -26 14 Z" fill="#0e0a22" fill-opacity="0.6"/>
+    <path d="M0 -56 V-12" stroke-width="1.6" opacity="0.7"/>
   </g>
-  <g fill="#6fe7d2">
-    <circle cx="700" cy="172" r="4"/><circle cx="588" cy="161" r="3.5" opacity="0.8"/>
-  </g>
-  <g fill="#8b7cff">
-    <circle cx="812" cy="252" r="4"/><circle cx="676" cy="271" r="3.5" opacity="0.8"/>
+  <g transform="translate(986 196)" fill="#0e0a22" stroke="#ff5ad0" stroke-width="1.8" opacity="0.8">
+    <rect x="-58" y="-34" width="116" height="52" rx="7" fill-opacity="0.55"/>
+    <g stroke="none" fill="#ff5ad0" opacity="0.5">
+      <rect x="-50" y="-26" width="12" height="8" rx="2"/><rect x="-34" y="-26" width="12" height="8" rx="2"/>
+      <rect x="-18" y="-26" width="12" height="8" rx="2"/><rect x="-2" y="-26" width="12" height="8" rx="2"/>
+      <rect x="14" y="-26" width="12" height="8" rx="2"/><rect x="30" y="-26" width="18" height="8" rx="2"/>
+      <rect x="-50" y="-14" width="18" height="8" rx="2"/><rect x="-26" y="-14" width="12" height="8" rx="2"/>
+      <rect x="-10" y="-14" width="12" height="8" rx="2"/><rect x="6" y="-14" width="12" height="8" rx="2"/>
+      <rect x="22" y="-14" width="26" height="8" rx="2"/>
+      <rect x="-50" y="-2" width="24" height="8" rx="2"/><rect x="-22" y="-2" width="46" height="8" rx="2"/>
+      <rect x="28" y="-2" width="20" height="8" rx="2"/>
+    </g>
   </g>
 
-  <!-- data flow ticks -->
-  <g stroke="#2a3658" stroke-width="1" opacity="0.9">
-    <path d="M120 90 H1080"/>
+  <!-- light streams -->
+  <g stroke="#2af0ff" stroke-width="1.6" fill="none" opacity="0.7">
+    <path d="M838 184 C800 176 780 170 744 170"/>
+    <path d="M930 220 C880 232 820 232 764 214" stroke="#ff5ad0"/>
+  </g>
+
+  <!-- scanlines -->
+  <g stroke="#000" stroke-width="1" opacity="0.10">
+    <path d="M0 4 H1200 M0 12 H1200 M0 20 H1200 M0 28 H1200 M0 36 H1200 M0 44 H1200"/>
   </g>
 </svg>

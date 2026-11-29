@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "ps5-default",
+  "name": "PS5 default (on foot + vehicle)",
+  "author": "mkb-global",
+  "description": "Baseline profile for third-person shooters with a standard PlayStation layout. WASD moves, mouse aims, arrows drive the d-pad.",
+  "game": {
+    "title_id": "*",
+    "name": "Any title"
+  },
+  "mouse": {
+    "sensitivity": 3.0,
+    "ads_multiplier": 0.45,
+    "curve": 1.0,
+    "deadzone": 0.5,
+    "max_step": 127,
+    "invert_y": false
+  },
+  "keys": [
+    { "key": "space", "button": "cross", "note": "jump / climb" },
+    { "key": "e", "button": "square", "note": "melee" },
+    { "key": "f", "button": "triangle", "note": "interact / enter vehicle" },
+    { "key": "c", "button": "r1", "note": "cover / fire in vehicle" },
+    { "key": "tab", "button": "touchpad", "note": "map" },
+    { "key": "escape", "button": "options", "note": "pause" },
+    { "key": "enter", "button": "create", "note": "share / photo" },
+    { "key": "m", "button": "ps", "note": "system menu" },
+    { "key": "up", "button": "up", "note": "phone / zoom in" },
+    { "key": "down", "button": "down", "note": "objective / quick nav" },
+    { "key": "left", "button": "left", "note": "radio / switch shoulder" },
+    { "key": "right", "button": "right", "note": "partner menu / detonate" },
+    { "key": "g", "button": "r3", "note": "look behind / zoom path" }
+  ],
+  "modifiers": {
+    "shift": "l3",
+    "ctrl": "circle"
+  },
+  "mouse_buttons": {
+    "left": { "pad": "r2", "analog": 255 },
+    "right": { "pad": "l2", "analog": 255 },
+    "middle": { "pad": "l1" }
+  },
+  "vehicle": {
+    "throttle": "w",
+    "brake": "s",
+    "steer_left": "a",
+    "steer_right": "d"
+  },
+  "tags": ["baseline", "shooter", "third-person"]
+}

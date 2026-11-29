@@ -1,0 +1,81 @@
+# BINDINGS — profiles, community hub, and the future menu
+
+> This document is the product spec for configuration. Pieces marked **planned** are not
+> implemented yet; the current firmware uses a single INI file (`config.example.ini`).
+
+## 1. Today (implemented)
+
+- `config.ini` under `/data/mkb/` with `[mouse]`, `[usb]`, `[safety]` sections
+- per-title overrides via `[profile:<TITLE_ID>]`
+- hot reload within one second, no restart
+- fixed default key table in firmware (`space`=Cross, `e`=Square, `f`=Triangle, `c`=R1,
+  arrows = d-pad, `g`=R3, `shift`=L3, `ctrl`=Circle, `tab`=Touchpad, `esc`=Options)
+
+## 2. Profile format (implemented as a spec)
+
+See `bindings/schema.json` and `bindings/ps5-default.json`. A profile is pure data:
+
+```json
+{
+  "schema": 1,
+  "id": "gta6-onfoot",
+  "name": "GTA VI — on foot",
+  "game": { "title_id": "PPSA38500", "versions": ["01.002.001"] },
+  "mouse": { "sensitivity": 3.0, "ads_multiplier": 0.45 },
+  "keys": [{ "key": "space", "button": "cross" }],
+  "modifiers": { "shift": "l3", "ctrl": "circle" }
+}
+```
+
+Resolution order when a game starts (planned):
+
+```
+bundled defaults
+  → /data/mkb/bindings/<title_id>.json      (local override)
+  → downloaded community profile (cached)
+  → /data/mkb/config.ini [profile:<title_id>] (legacy, still honoured)
+```
+
+## 3. Community hub (planned)
+
+A `bindings/` folder in this repository is the hub:
+
+- `index.json` — id, name, title id, author, version, checksum
+- one file per profile, validated by CI against `schema.json`
+- submissions arrive as pull requests or through the “Binding submission” issue form
+- the payload can fetch `index.json` and a profile by id, verify the checksum and cache it
+  under `/data/mkb/bindings/cache/`
+- “Report a broken binding” is a first-class issue type
+
+Why a repository and not a server: zero infrastructure, reviewable diffs, and the same
+content works offline after the first download.
+
+## 4. Configuration UI (planned, in two stages)
+
+**Stage A — local web UI (recommended first).** The payload already runs an HTTP-friendly
+loop; adding a tiny web server on the console (port configurable) gives a full editor from
+phone or PC:
+
+- live preview of the current pad state (sticks, buttons)
+- drag-and-drop key binding, sensitivity sliders with immediate effect
+- “save as profile”, “export JSON”, “share to hub” (opens a prefilled PR)
+- no graphics hooks, no GPU risk, works while the game runs in the background
+
+**Stage B — in-game overlay.** An on-screen menu rendered by a sprite/GPU overlay is what
+mod menus do today. It is possible (see the prior art) but it is firmware-specific and the
+riskiest part of the whole project: a bad DCB/flip hook can fault the GPU. It should come
+after Stage A, not before.
+
+## 5. Per-game automation (planned)
+
+- **Profile switch by title id:** read the foreground app's title id (SceSystemStateMgr or
+  SceShellCoreUtil) and load `<title_id>.json` automatically.
+- **Vehicle detection:** requires reading a game-specific flag; it is game research, not a
+  generic feature. Keep the manual toggle as the fallback and document the limitation.
+
+## 6. Data hygiene
+
+- Profiles contain no personal data, no copyrighted assets, no executables.
+- The client never executes downloaded data: JSON only, strict schema, size limit.
+- Every downloaded profile is checksum-verified and cached; a failed check falls back to
+  the local default.

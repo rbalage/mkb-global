@@ -1,55 +1,70 @@
 # ROADMAP
 
-> What can be built **without the console**, what needs hardware, and what needs research.
-> Keep this honest: an item moves to done only with evidence.
+> Product plan. “Done” means implemented **and** covered by tests or hardware evidence.
 
-## No hardware needed
+## v0.2 — core (current)
 
-| Item | Why it matters | State |
-|---|---|---|
-| Virtual-pad module (`src/vpad`) | core of the whole approach | ✅ written, NOT TESTED |
-| CLI modes (`--vpad-test`, `--vpad-press`, `--cleanup`, `--dry-run`) | first two milestones are one command each | ✅ written |
-| Mapping engine (curve, deadzone, clamp, ADS, invert) | aim feel; tunable offline | ✅ written + unit tests |
-| HID decoders (boot keyboard/mouse) | input path foundation | ✅ written + unit tests |
-| INI config + profiles | user tuning without recompiling | ✅ parser, per-title profiles, change detection |
-| Host test harness + CI job | catches regressions without a console | ✅ 7 suites + sanitizers in CI |
-| Architecture diagrams + docs | onboarding, review | ✅ |
-| Host aim simulator + golden files | tune curves without a console | ✅ |
-| GitHub milestones + issues | project board | ✅ |
-| Release pipeline (tag → ELF + sha256) | reproducible builds | ✅ workflow ready |
-| Payload Manager metadata | one-click install later | ⬜ format research |
-| HID descriptor parser (non-boot devices) | support more keyboards/mice | ✅ parser + tests, not wired to transport |
-| Safety guards (stuck key, link loss, pad loss) | prevents stuck input | ✅ written + unit tests |
-| USB layer (`ugen` enum, detach/claim/read) | **the** input transport | ✅ written, NOT TESTED |
-| Frame loop (60 Hz inject + reader thread) | real end-to-end | ⬜ can be written, cannot be validated |
-| Robustness sweep (random reports, random configs) under ASan/UBSan | catches malformed input early | ✅ |
-| Latency instrumentation | later tuning | ⬜ |
-| Log rotation + crash breadcrumbs | field debugging | ⬜ |
+- [x] Virtual DualSense over `/dev/hid`
+- [x] USB HID input over `ugen` with allow-list
+- [x] Keyboard/mouse decoders (boot + dongle layouts)
+- [x] HID descriptor parser
+- [x] Mapping engine: sticks, keys, modifiers, ADS, curves, vehicle mode
+- [x] Safety guards and clean teardown
+- [x] INI config, per-title profiles, hot reload
+- [x] Host test suites, sanitizers, golden aim files, CI
+- [x] Documentation, safety contract, binding schema
 
-## Needs the console
+## v0.3 — configuration surface
 
-| Item | Milestone |
-|---|---|
-| Does `/dev/hid` exist and open on 11.20? | S0 |
-| `HID_ADD_DEVICE` handle + UI visibility | S1 |
-| One injected button press | S2 |
-| ugen read of a real mouse/keyboard | S3 |
-| End-to-end: mouse turns the camera in a game | S4 |
-| Profiles hot-reload under load | S5 |
-| One-hour stability | S6 |
+**Goal:** configure everything without a rebuild, from a phone or PC.
 
-## Research questions
+- [ ] Local web UI served by the payload (default port, opt-in)
+  - live pad preview (sticks/buttons), key capture, sliders with instant effect
+  - import/export JSON profiles, “save as profile”
+- [ ] Bindings loader: JSON profiles from `/data/mkb/bindings/`
+- [ ] Key-name parsing (`space`, `e`, `up`, `0x2C`) and validation
+- [ ] Errors surfaced as on-screen notifications (non-blocking)
+- [ ] Mobile-friendly layout, Hungarian + English strings
 
-1. Is `force_bind` to the foreground user required, or does the descriptor user id suffice?
-2. Which pad API variant do games read (and does the virtual pad satisfy all of them)?
-3. Does the console keep the virtual pad after a payload crash? (assume yes until disproven)
-4. Behaviour with a physical DualSense connected at the same time.
-5. Rate limits above 60 Hz.
-6. HID report descriptors for common budget keyboards/mice.
+**Why before the overlay:** it delivers most of the value with zero graphics risk.
+
+## v0.4 — community hub
+
+- [ ] `bindings/index.json` with id, title id, author, version, checksum
+- [ ] Download by title id, checksum verify, offline cache
+- [ ] Submission + review flow (issue form → PR, CI schema validation)
+- [ ] “Report a broken binding” path
+- [ ] Curated defaults per genre (shooter, racing, third-person)
+
+## v0.5 — automation
+
+- [ ] Read foreground title id → auto-load `<title_id>.json`
+- [ ] Per-game “mode” presets (on foot / vehicle / menu)
+- [ ] Optional: vehicle detection via game memory research (documented as game-specific)
+- [ ] Latency instrumentation and a published measurement method
+
+## v1.0 — in-game overlay menu
+
+- [ ] Overlay render path (prior art: GPU/DCB flip hook used by community mod menus)
+- [ ] Controller-and-mouse navigable menu, rendered over the game
+- [ ] Same profile model as the web UI (one source of truth)
+
+**Risk:** firmware-specific GPU hooks; a bad DCB write can fault the display path. This is
+deliberately last, and gated behind the web UI plus a rollback switch.
+
+## Research backlog (no promise)
+
+- [ ] Non-boot keyboards/mice: descriptor-driven decoding wired to the transport
+- [ ] Multiple mice/keyboards, hot-plug while the loop runs
+- [ ] Per-device DPI compensation
+- [ ] Touchpad gestures from the mouse
+- [ ] Motion/gyro assist
+- [ ] PS4 title support on PS5
+- [ ] Localisation of the docs (HU first, then DE/ES)
 
 ## Explicitly out of scope
 
 - Patching games or system modules
 - Firmware modification, NAND/syscon writes
-- Online/multiplayer use
-- Hardware adapters (owner decision)
+- Online or competitive use
+- Hardware adapters

@@ -30,11 +30,13 @@ static int8_t round_i8(float v)
 
 void mouse_cfg_defaults(mouse_cfg_t *cfg)
 {
-    cfg->sensitivity = 0.35f;
+    /* Rate control: stick deflection = mouse delta * sensitivity.
+     * 1 count ≈ 2 stick units feels close to a PC mouse at 60 fps. */
+    cfg->sensitivity = 2.0f;
     cfg->ads_multiplier = 0.45f;
-    cfg->curve = 1.6f;
-    cfg->deadzone_counts = 1.0f;
-    cfg->max_step = 48.0f;
+    cfg->curve = 1.0f;
+    cfg->deadzone_counts = 0.5f;
+    cfg->max_step = 127.0f;
     cfg->invert_y = false;
 }
 
@@ -68,10 +70,35 @@ void mouse_step(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
 uint32_t mapping_modifiers(uint8_t modifiers)
 {
     uint32_t buttons = 0;
-    if (modifiers & 0x22) buttons |= PAD_BUTTON_L1;  /* shift */
-    if (modifiers & 0x11) buttons |= PAD_BUTTON_L2;  /* ctrl  */
-    if (modifiers & 0x44) buttons |= PAD_BUTTON_L3;  /* alt   */
+    if (modifiers & 0x22) buttons |= PAD_BUTTON_L3;     /* shift -> sprint (L3) */
+    if (modifiers & 0x11) buttons |= PAD_BUTTON_CIRCLE; /* ctrl  -> crouch / headlights */
     return buttons;
+}
+
+static int key_held(const uint8_t keys[6], uint8_t usage)
+{
+    for (int i = 0; i < 6; i++)
+        if (keys[i] == usage) return 1;
+    return 0;
+}
+
+bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y)
+{
+    /* HID usages: W=0x1A, A=0x04, S=0x16, D=0x07 */
+    int up    = key_held(keys, 0x1A);
+    int down  = key_held(keys, 0x16);
+    int left  = key_held(keys, 0x04);
+    int right = key_held(keys, 0x07);
+
+    int dy = down - up;
+    int dx = right - left;
+    if (!dx && !dy) { *out_x = 128; *out_y = 128; return false; }
+
+    /* diagonal: scale both axes by 1/sqrt(2) */
+    int magnitude = (dx && dy) ? 90 : 127;
+    *out_x = (uint8_t)(128 + dx * magnitude);
+    *out_y = (uint8_t)(128 + dy * magnitude);
+    return true;
 }
 
 uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,

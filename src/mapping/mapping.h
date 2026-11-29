@@ -42,4 +42,8 @@ uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
 /* Maps HID modifier bitmask (0x02 shift, 0x11 ctrl, 0x44 alt) to buttons. */
 uint32_t mapping_modifiers(uint8_t modifiers);
 
+/* WASD → left stick (8-way, diagonal compensated). Returns true if any key
+ * contributed; writes 0..255 values either way. */
+bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y);
+
 #endif /* MKB_MAPPING_H */

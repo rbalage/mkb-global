@@ -1,28 +1,38 @@
 /*
  * mkb-global payload — entry point
  *
- * Modes are deliberately explicit: nothing happens unless a flag asks for it.
- *   --vpad-test          register a pad, wait, remove it        (S1)
- *   --vpad-press <btn>   register, press one button, remove     (S2)
- *   --dry-run            print what a frame would look like     (no /dev/hid)
- *   --cleanup            best-effort cleanup notes, close fds
+ * Modes come either from the command line (local testing) or from a one-line
+ * file on the console, because a payload loader cannot pass arguments:
+ *
+ *     /data/mkb/mode      e.g. "vpad-test" or "vpad-press cross" or "hid-probe 30"
+ *
+ *   vpad-test          register a pad, keep it alive 10 s, remove it   (S1)
+ *   vpad-press <btn>   register, press one button once, remove        (S2)
+ *   hid-probe [secs]   list ugen devices, dump reports from allowed  (S3)
+ *   dry-run            print one mapping frame (no /dev access)
+ *   cleanup            close handles (a reboot is the reliable reset)
  *
  * License: GPL-3.0-or-later
  */
 #include <errno.h>
+#include <signal.h>
 #include <stdio.h>
-#include <string.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "common/log.h"
 #include "common/pad.h"
+#include "config/apply.h"
 #include "config/config.h"
+#include "input/hid.h"
 #include "input/usb.h"
+#include "mapping/guards.h"
 #include "mapping/mapping.h"
 #include "vpad/vpad.h"
 
-#define LOG_DIR "/data/mkb"
+#define LOG_DIR  "/data/mkb"
+#define MODE_PATH LOG_DIR "/mode"
 #define FRAME_MS 16 /* ~60 Hz */
 
 static void sleep_ms(unsigned ms)
@@ -38,13 +48,15 @@ static void usage(void)
         "mkb-global payload\n"
         "  --vpad-test              register a virtual pad, wait 10 s, remove it\n"
         "  --vpad-press <button>    register, press one button once, remove it\n"
+        "  --hid-probe [seconds]    list ugen devices, read allow-listed reports\n"
         "  --dry-run                print a sample frame (no /dev/hid access)\n"
         "  --cleanup                close handles (a reboot is the reliable reset)\n"
-        "  --hid-probe [seconds]    list ugen devices, read raw reports from allow-listed ones\n"
+        "  --run [seconds]          full loop: USB input -> virtual pad (60 Hz)\n"
         "  --config <path>          load config (default /data/mkb/config.ini)\n"
         "  --verbose                debug logging\n"
         "  --help                   this text\n"
         "\n"
+        "On-console mode file: " MODE_PATH " — first line, e.g. \"vpad-test\".\n"
         "Buttons: cross circle square triangle up down left right l1 r1 l2 r2 l3 r3\n"
         "         options create ps touchpad\n");
 }
@@ -67,29 +79,6 @@ static uint32_t button_from_name(const char *name)
     return 0;
 }
 
-static mouse_cfg_t load_mouse_cfg(const char *path){
-    mouse_cfg_t cfg;
-    mouse_cfg_defaults(&cfg);
-
-    cfg_t file;
-    if (cfg_load(&file, path) != 0) {
-        log_debug("no config at %s, using defaults", path);
-        return cfg;
-    }
-
-    cfg.sensitivity    = cfg_float(&file, "mouse", "sensitivity", cfg.sensitivity);
-    cfg.ads_multiplier = cfg_float(&file, "mouse", "ads_multiplier", cfg.ads_multiplier);
-    cfg.curve          = cfg_float(&file, "mouse", "curve", cfg.curve);
-    cfg.deadzone_counts= cfg_float(&file, "mouse", "deadzone", cfg.deadzone_counts);
-    cfg.max_step       = cfg_float(&file, "mouse", "max_step", cfg.max_step);
-    cfg.invert_y       = cfg_bool(&file, "mouse", "invert_y", cfg.invert_y);
-
-    log_info("config loaded: sensitivity=%.2f ads=%.2f curve=%.2f deadzone=%.2f max_step=%.0f invert_y=%d",
-             cfg.sensitivity, cfg.ads_multiplier, cfg.curve,
-             cfg.deadzone_counts, cfg.max_step, cfg.invert_y);
-    return cfg;
-}
-
 static void log_hex(const char *tag, const uint8_t *buf, int len)
 {
     char line[3 * 64 + 1];
@@ -99,8 +88,94 @@ static void log_hex(const char *tag, const uint8_t *buf, int len)
     log_info("%s %s", tag, line);
 }
 
-static int mode_hid_probe(const char *config_path, unsigned seconds)
+static mouse_cfg_t load_mouse_cfg(const char *path, const char *title_id)
 {
+    mouse_cfg_t cfg;
+    cfg_t file;
+
+    if (cfg_load(&file, path) == 0) {
+        apply_mouse_profile(&cfg, &file, title_id);
+        log_info("config loaded: sensitivity=%.2f ads=%.2f curve=%.2f deadzone=%.2f max_step=%.0f invert_y=%d",
+                 cfg.sensitivity, cfg.ads_multiplier, cfg.curve,
+                 cfg.deadzone_counts, cfg.max_step, cfg.invert_y);
+    } else {
+        apply_mouse_profile(&cfg, NULL, NULL);
+        log_debug("no config at %s, using defaults", path);
+    }
+    return cfg;
+}
+
+/* ---- modes -------------------------------------------------------------- */
+
+static int mode_dry_run(const char *config_path, const char *title_id)
+{
+    mouse_cfg_t cfg = load_mouse_cfg(config_path, title_id);
+    mouse_acc_t acc = { .ax = 12.0f, .ay = -4.0f };
+    uint8_t x, y;
+    mouse_step(&acc, &cfg, false, &x, &y);
+    log_info("dry-run frame: right=(%u,%u) buttons=0x%05x", x, y, PAD_BUTTON_CROSS);
+    return 0;
+}
+
+static int mode_vpad_test(void)
+{
+    if (vpad_init() != 0) return 1;
+
+    vpad_t *pad = vpad_create(VPAD_DEFAULT_USER);
+    if (!pad) {
+        log_err("registration failed — see docs/VDI.md (S1)");
+        vpad_shutdown();
+        return 1;
+    }
+
+    log_info("holding the pad for 10 s — check the controller list in the UI");
+    pad_input_t neutral = pad_input_neutral();
+    for (int f = 0; f < 625; f++) {
+        vpad_submit(pad, &neutral);
+        sleep_ms(FRAME_MS);
+    }
+
+    vpad_destroy(pad);
+    vpad_shutdown();
+    return 0;
+}
+
+static int mode_vpad_press(const char *arg)
+{
+    uint32_t btn = arg ? button_from_name(arg) : 0;
+    if (!btn) {
+        log_err("unknown or missing button: %s", arg ? arg : "(none)");
+        return 2;
+    }
+
+    if (vpad_init() != 0) return 1;
+    vpad_t *pad = vpad_create(VPAD_DEFAULT_USER);
+    if (!pad) {
+        log_err("registration failed — see docs/VDI.md (S1)");
+        vpad_shutdown();
+        return 1;
+    }
+
+    pad_input_t in = pad_input_neutral();
+    in.buttons = btn;
+    log_info("pressing 0x%05x for 200 ms", btn);
+    for (int f = 0; f < 12; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
+    in.buttons = 0;
+    for (int f = 0; f < 12; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
+
+    vpad_destroy(pad);
+    vpad_shutdown();
+    return 0;
+}
+
+static int mode_hid_probe(const char *config_path, const char *secs_arg)
+{
+    unsigned seconds = 15;
+    if (secs_arg) {
+        int v = atoi(secs_arg);
+        if (v > 0 && v <= 600) seconds = (unsigned)v;
+    }
+
     usb_dev_t devs[USB_MAX_DEVICES];
     int n = usb_scan(devs, USB_MAX_DEVICES);
     if (n < 0) {
@@ -136,16 +211,20 @@ static int mode_hid_probe(const char *config_path, unsigned seconds)
         opened++;
 
         unsigned reports = 0;
-        unsigned ticks = seconds * 125u; /* 8 ms ticks */
+        unsigned ticks = seconds * 125u;
         for (unsigned t = 0; t < ticks; t++) {
-            uint8_t buf[64];
-            int r = usb_read(&devs[i], buf, sizeof(buf));
-            if (r > 0) {
-                reports++;
-                if (reports <= 20) log_hex("report", buf, r);
-            } else if (r < 0) {
-                log_warn("usb %s: read error %d", devs[i].name, r);
-                break;
+            for (int poll = 0; poll < 8; poll++) {
+                uint8_t buf[64];
+                int ep = 0;
+                int r = usb_read_any(&devs[i], &ep, buf, sizeof(buf));
+                if (r > 0) {
+                    reports++;
+                    if (reports <= 40) {
+                        char tag[24];
+                        snprintf(tag, sizeof(tag), "report ep%d", ep);
+                        log_hex(tag, buf, r);
+                    }
+                }
             }
             sleep_ms(8);
         }
@@ -157,98 +236,344 @@ static int mode_hid_probe(const char *config_path, unsigned seconds)
     return 0;
 }
 
-int main(int argc, char **argv)
+
+/* ---- run loop (S4) ------------------------------------------------------ */
+
+static volatile sig_atomic_t g_stop;
+
+static void on_signal(int sig)
 {
-    const char *config_path = LOG_DIR "/config.ini";
-    bool verbose = false;
-    vpad_t *pad = NULL;
+    (void)sig;
+    g_stop = 1;
+}
 
-    /* Pass 1: global options may appear before or after a mode. */
-    for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--verbose")) verbose = true;
-        else if (!strcmp(argv[i], "--config") && i + 1 < argc) config_path = argv[++i];
+static const key_bind_t k_default_binds[] = {
+    { 0x2C, PAD_BUTTON_CROSS },     /* space   */
+    { 0x08, PAD_BUTTON_SQUARE },    /* e       */
+    { 0x09, PAD_BUTTON_TRIANGLE },  /* f       */
+    { 0x06, PAD_BUTTON_R1 },        /* c       */
+    { 0x28, PAD_BUTTON_CREATE },    /* enter   */
+    { 0x29, PAD_BUTTON_OPTIONS },   /* escape  */
+    { 0x2B, PAD_BUTTON_TOUCHPAD },  /* tab     */
+    { 0x10, PAD_BUTTON_PS },        /* m       */
+    { 0x52, PAD_BUTTON_UP },        /* up      */
+    { 0x51, PAD_BUTTON_DOWN },      /* down    */
+    { 0x50, PAD_BUTTON_LEFT },      /* left    */
+    { 0x4F, PAD_BUTTON_RIGHT },     /* right   */
+    { 0x0A, PAD_BUTTON_R3 },        /* g       */
+};
+
+static bool key_down(const uint8_t keys[6], uint8_t usage)
+{
+    for (int i = 0; i < 6; i++)
+        if (keys[i] == usage) return true;
+    return false;
+}
+
+static int mode_run(const char *config_path, const char *secs_arg)
+{
+    unsigned max_seconds = 0;
+    if (secs_arg) {
+        int v = atoi(secs_arg);
+        if (v > 0 && v <= 3600) max_seconds = (unsigned)v;
     }
-    log_init(LOG_DIR, verbose);
 
-    for (int i = 1; i < argc; i++) {
-        if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) { usage(); return 0; }
-        if (!strcmp(argv[i], "--verbose")) { log_init(LOG_DIR, true); continue; }
-        if (!strcmp(argv[i], "--config") && i + 1 < argc) { config_path = argv[++i]; continue; }
+    cfg_t file;
+    bool have_cfg = cfg_load(&file, config_path) == 0;
+    const char *kbspec = have_cfg ? cfg_str(&file, "usb", "keyboard_vid_pid", NULL) : NULL;
+    const char *mspec  = have_cfg ? cfg_str(&file, "usb", "mouse_vid_pid", NULL) : NULL;
 
-        if (!strcmp(argv[i], "--dry-run")) {
-            mouse_cfg_t cfg = load_mouse_cfg(config_path);
-            mouse_acc_t acc = { .ax = 12.0f, .ay = -4.0f };
-            uint8_t x, y;
-            mouse_step(&acc, &cfg, false, &x, &y);
-            log_info("dry-run frame: right=(%u,%u) buttons=0x%05x",
-                     x, y, PAD_BUTTON_CROSS);
-            log_close();
-            return 0;
-        }
-
-        if (!strcmp(argv[i], "--cleanup")) {
-            log_warn("cleanup: after a crash the handle is unknown; rebooting is the reliable reset."
-                     " Closing handles now.");
-            vpad_shutdown();
-            log_close();
-            return 0;
-        }
-
-        if (!strcmp(argv[i], "--hid-probe")) {
-            unsigned secs = 15;
-            if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9') {
-                int v = atoi(argv[++i]);
-                secs = (v > 0 && v <= 600) ? (unsigned)v : 15;
-            }
-            int rc = mode_hid_probe(config_path, secs);
-            log_close();
-            return rc;
-        }
-
-        if (!strcmp(argv[i], "--vpad-test")) {
-            if (vpad_init() != 0) { log_close(); return 1; }
-            pad = vpad_create(VPAD_DEFAULT_USER);
-            if (!pad) { log_err("registration failed — see docs/VDI.md (S1)"); vpad_shutdown(); log_close(); return 1; }
-            log_info("holding the pad for 10 s — check the controller list in the UI");
-            pad_input_t neutral = pad_input_neutral();
-            for (int f = 0; f < 625; f++) {   /* ~10 s at 60 Hz, keeps the pad alive */
-                vpad_submit(pad, &neutral);
-                sleep_ms(FRAME_MS);
-            }
-            vpad_destroy(pad);
-            vpad_shutdown();
-            log_close();
-            return 0;
-        }
-
-        if (!strcmp(argv[i], "--vpad-press") && i + 1 < argc) {
-            uint32_t btn = button_from_name(argv[++i]);
-            if (!btn) { log_err("unknown button: %s", argv[i]); usage(); log_close(); return 2; }
-
-            if (vpad_init() != 0) { log_close(); return 1; }
-            pad = vpad_create(VPAD_DEFAULT_USER);
-            if (!pad) { log_err("registration failed — see docs/VDI.md (S1)"); vpad_shutdown(); log_close(); return 1; }
-
-            pad_input_t in = pad_input_neutral();
-            in.buttons = btn;
-            log_info("pressing 0x%05x for 200 ms", btn);
-            for (int f = 0; f < 12; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
-            in.buttons = 0;
-            for (int f = 0; f < 12; f++) { vpad_submit(pad, &in); sleep_ms(FRAME_MS); }
-
-            vpad_destroy(pad);
-            vpad_shutdown();
-            log_close();
-            return 0;
-        }
-
-        log_err("unknown argument: %s", argv[i]);
-        usage();
-        log_close();
+    if (!kbspec && !mspec) {
+        log_err("run: no allow-list in %s", config_path);
         return 2;
     }
 
-    usage();
-    log_close();
+    mouse_cfg_t cfg;
+    if (have_cfg) apply_mouse_profile(&cfg, &file, NULL);
+    else apply_mouse_profile(&cfg, NULL, NULL);
+
+    usb_dev_t devs[USB_MAX_DEVICES];
+    int n = usb_scan(devs, USB_MAX_DEVICES);
+    if (n < 0) { log_err("usb_scan failed: %d", n); return 1; }
+
+    usb_dev_t *kbd = NULL, *ms = NULL;
+    for (int i = 0; i < n; i++) {
+        if (!kbd && kbspec && usb_vidpid_matches(kbspec, devs[i].vid, devs[i].pid)) {
+            if (usb_open(&devs[i]) == 0) kbd = &devs[i];
+            continue;
+        }
+        if (!ms && mspec && usb_vidpid_matches(mspec, devs[i].vid, devs[i].pid)) {
+            if (usb_open(&devs[i]) == 0) ms = &devs[i];
+        }
+    }
+
+    if (!kbd && !ms) {
+        log_err("run: no allow-listed device found");
+        return 1;
+    }
+
+    if (vpad_init() != 0) { usb_close(kbd ? kbd : &devs[0]); return 1; }
+
+    vpad_t *pad = vpad_create(VPAD_DEFAULT_USER);
+    if (!pad) {
+        log_err("run: virtual pad registration failed (see docs/VDI.md)");
+        vpad_shutdown();
+        return 1;
+    }
+
+    guard_cfg_t gcfg = {
+        .max_hold_ms = (uint32_t)cfg_int(&file, "safety", "max_hold_ms", 8000),
+        .link_timeout_ms = (uint32_t)cfg_int(&file, "safety", "link_timeout_ms", 500),
+        .fail_limit = (uint8_t)cfg_int(&file, "safety", "fail_limit", 3),
+    };
+    guard_t guard;
+    guards_init(&guard, &gcfg);
+
+    signal(SIGINT, on_signal);
+    signal(SIGTERM, on_signal);
+
+    log_info("run: keyboard=%s mouse=%s, up to %u s (ctrl-c to stop)",
+             kbd ? "yes" : "no", ms ? "yes" : "no", max_seconds);
+
+    hid_kbd_state_t kst;
+    memset(&kst, 0, sizeof(kst));
+    mouse_acc_t acc = { 0 };
+    uint8_t mouse_buttons = 0;
+
+    bool vehicle_mode = false;   /* V toggles: WASD = drive, mouse = aim/fire */
+    bool prev_v = false;
+
+    pad_input_t in = pad_input_neutral();
+    unsigned frames = 0, reports = 0, submit_fail = 0;
+    int tick = 0;
+    time_t start = time(NULL), last_stats = start;
+
+    while (!g_stop) {
+        if (max_seconds && (unsigned)(time(NULL) - start) >= max_seconds) break;
+
+        /* ---- drain devices ------------------------------------------------ */
+        for (int pass = 0; pass < 16; pass++) {
+            bool got = false;
+
+            if (kbd) {
+                uint8_t buf[64]; int ep = 0;
+                int r = usb_read_any(kbd, &ep, buf, sizeof(buf));
+                if (r > 0) {
+                    got = true; reports++;
+                    hid_kbd_state_t tmp;
+                    if (hid_kbd_parse_auto(buf, (size_t)r, &tmp) == 0) kst = tmp;
+                    guards_report(&guard);
+                }
+            }
+            if (ms) {
+                uint8_t buf[64]; int ep = 0;
+                int r = usb_read_any(ms, &ep, buf, sizeof(buf));
+                if (r > 0) {
+                    got = true; reports++;
+                    hid_mouse_state_t mst; int16_t dx = 0, dy = 0;
+                    if (hid_mouse_parse_auto(buf, (size_t)r, &mst, &dx, &dy) == 0) {
+                        acc.ax += (float)dx;
+                        acc.ay += (float)dy;
+                        mouse_buttons = mst.buttons;
+                    }
+                    guards_report(&guard);
+                }
+            }
+            if (!got) break;
+        }
+
+        /* ---- submit every other tick (~60 Hz) ----------------------------- */
+        if (++tick % 2 == 0) {
+            /* V toggles vehicle mode (edge triggered) */
+            bool v_now = key_down(kst.keys, 0x19);
+            if (v_now && !prev_v) {
+                vehicle_mode = !vehicle_mode;
+                log_info("run: vehicle mode %s", vehicle_mode ? "ON" : "OFF");
+            }
+            prev_v = v_now;
+
+            uint32_t buttons;
+            bool ads;
+
+            if (vehicle_mode) {
+                /* Drive: W = throttle (R2), S = brake (L2), A/D = steering.
+                 * Aim/fire moves to L1/R1 like GTA's drive-by controls. */
+                buttons = mapping_buttons(kst.keys, kst.modifiers,
+                                          k_default_binds,
+                                          sizeof(k_default_binds) / sizeof(k_default_binds[0]));
+
+                bool throttle = key_down(kst.keys, 0x1A); /* W */
+                bool brake    = key_down(kst.keys, 0x16); /* S */
+                in.r2 = throttle ? 255 : 0;
+                in.l2 = brake ? 255 : 0;
+                if (throttle) buttons |= PAD_BUTTON_R2;
+                if (brake)    buttons |= PAD_BUTTON_L2;
+
+                int left = key_down(kst.keys, 0x04);  /* A */
+                int right = key_down(kst.keys, 0x07); /* D */
+                in.left_x = (uint8_t)(128 + (right - left) * 100);
+                in.left_y = 128;
+
+                ads = (mouse_buttons & 0x02) != 0;
+                if (mouse_buttons & 0x01) buttons |= PAD_BUTTON_R1; /* fire */
+                if (ads)                  buttons |= PAD_BUTTON_L1; /* aim  */
+                if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L1; /* holster */
+
+                acc.ax = acc.ay = 0.0f;
+                in.right_x = 128;
+                in.right_y = 128;
+            } else {
+                buttons = mapping_buttons(kst.keys, kst.modifiers,
+                                          k_default_binds,
+                                          sizeof(k_default_binds) / sizeof(k_default_binds[0]));
+
+                ads = (mouse_buttons & 0x02) != 0;
+                if (mouse_buttons & 0x01) { buttons |= PAD_BUTTON_R2; in.r2 = 255; } else in.r2 = 0;
+                if (ads)                  { buttons |= PAD_BUTTON_L2; in.l2 = 255; } else in.l2 = 0;
+                if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }  /* middle click */
+
+                mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
+                mouse_step(&acc, &cfg, ads, &in.right_x, &in.right_y);
+            }
+
+            in.buttons = guards_filter(&guard, buttons, FRAME_MS);
+
+            /* Link loss means "the device is gone", not "no state change":
+             * a held key or an idle mouse produces no reports by design. */
+            if ((kbd && kbd->errors > 3) || (ms && ms->errors > 3)) {
+                log_warn("run: input device error, sending neutral");
+                in = pad_input_neutral();
+                acc.ax = acc.ay = 0.0f;
+                if (kbd) kbd->errors = 0;
+                if (ms) ms->errors = 0;
+            }
+
+            int rc = vpad_submit(pad, &in);
+            if (rc != 0) submit_fail++;
+            frames++;
+
+            if (guards_submit(&guard, rc == 0)) {
+                log_warn("run: too many submit failures, re-registering the pad");
+                vpad_destroy(pad);
+                pad = vpad_create(VPAD_DEFAULT_USER);
+                if (!pad) { log_err("run: pad lost, stopping"); break; }
+                guards_init(&guard, &gcfg);
+            }
+        }
+
+        /* once a second: remote stop + config hot reload */
+        static int slow_tick;
+        if (++slow_tick >= 125) {
+            slow_tick = 0;
+
+            FILE *mf = fopen(MODE_PATH, "r");
+            if (mf) {
+                char line[32] = {0};
+                if (fgets(line, sizeof(line), mf) && strncmp(line, "stop", 4) == 0) {
+                    log_info("run: stop requested via mode file");
+                    fclose(mf);
+                    break;
+                }
+                fclose(mf);
+            }
+
+            if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
+                apply_mouse_profile(&cfg, &file, NULL);
+                log_info("run: config reloaded: sensitivity=%.2f curve=%.2f max_step=%.0f",
+                         cfg.sensitivity, cfg.curve, cfg.max_step);
+            }
+        }
+
+        if (time(NULL) - last_stats >= 5) {
+            last_stats = time(NULL);
+            log_info("run: frames=%u reports=%u submit_fail=%u", frames, reports, submit_fail);
+        }
+
+        sleep_ms(8);
+    }
+
+    log_info("run: stopping (frames=%u reports=%u submit_fail=%u)", frames, reports, submit_fail);
+    vpad_destroy(pad);
+    vpad_shutdown();
+    if (kbd) usb_close(kbd);
+    if (ms) usb_close(ms);
     return 0;
+}
+
+static int mode_cleanup(void)
+{
+    log_warn("cleanup: after a crash the handle is unknown; rebooting is the reliable reset.");
+    vpad_shutdown();
+    return 0;
+}
+
+/* ---- dispatcher --------------------------------------------------------- */
+
+static int dispatch(const char *mode, const char *arg, const char *config_path,
+                    const char *title_id)
+{
+    if (!mode || !*mode) { usage(); return 0; }
+    if (!strcmp(mode, "help")) { usage(); return 0; }
+    if (!strcmp(mode, "dry-run")) return mode_dry_run(config_path, title_id);
+    if (!strcmp(mode, "vpad-test")) return mode_vpad_test();
+    if (!strcmp(mode, "vpad-press")) return mode_vpad_press(arg);
+    if (!strcmp(mode, "hid-probe")) return mode_hid_probe(config_path, arg);
+    if (!strcmp(mode, "run")) return mode_run(config_path, arg);
+    if (!strcmp(mode, "cleanup")) return mode_cleanup();
+
+    log_err("unknown mode: %s", mode);
+    usage();
+    return 2;
+}
+
+int main(int argc, char **argv)
+{
+    const char *config_path = LOG_DIR "/config.ini";
+    const char *title_id = NULL;
+    const char *mode = NULL;
+    const char *arg = NULL;
+    bool verbose = false;
+
+    /* Pass 1: global options, anywhere on the command line. */
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--verbose")) verbose = true;
+        else if (!strcmp(argv[i], "--config") && i + 1 < argc) config_path = argv[++i];
+        else if (!strcmp(argv[i], "--title") && i + 1 < argc) title_id = argv[++i];
+    }
+    log_init(LOG_DIR, verbose);
+
+    /* Pass 2: mode + its optional argument. */
+    for (int i = 1; i < argc; i++) {
+        const char *a = argv[i];
+        if (!strcmp(a, "--verbose") || !strcmp(a, "--help") || !strcmp(a, "-h")) continue;
+        if ((!strcmp(a, "--config") || !strcmp(a, "--title")) && i + 1 < argc) { i++; continue; }
+        if (a[0] == '-') continue; /* unknown option: ignore in mode selection */
+
+        if (!mode) { mode = a; continue; }
+        if (!arg) { arg = a; continue; }
+    }
+
+    /* No arguments: fall back to the on-console mode file. */
+    if (!mode) {
+        FILE *fp = fopen(MODE_PATH, "r");
+        if (fp) {
+            char line[128] = {0};
+            if (fgets(line, sizeof(line), fp)) {
+                char *nl = strpbrk(line, "\r\n");
+                if (nl) *nl = '\0';
+                char *sp = line;
+                while (*sp == ' ' || *sp == '\t') sp++;
+                char *sep = sp;
+                while (*sep && *sep != ' ' && *sep != '\t') sep++;
+                if (*sep) { *sep++ = '\0'; while (*sep == ' ' || *sep == '\t') sep++; }
+                if (*sp) { mode = sp; if (*sep) arg = sep; }
+                log_info("mode file: %s %s", mode, arg ? arg : "");
+            }
+            fclose(fp);
+        }
+    }
+
+    int rc = dispatch(mode, arg, config_path, title_id);
+    log_close();
+    return rc;
 }

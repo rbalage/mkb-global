@@ -57,12 +57,44 @@ static int test_mouse_short(void)
     return 0;
 }
 
+/* Captured from real dongles (see docs/HID.md). */
+static int test_auto_parsers(void)
+{
+    /* Keychron dongle: 9-byte, report id 1, mods then keys at offset 3. */
+    const uint8_t kbd[9] = { 0x01, 0x00, 0x00, 0x4F, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    hid_kbd_state_t ks;
+    CHECK(hid_kbd_parse_auto(kbd, sizeof(kbd), &ks) == 0);
+    CHECK(ks.modifiers == 0x00);
+    CHECK(ks.keys[0] == 0x4F);
+
+    /* plain boot keyboard still works */
+    const uint8_t boot[8] = { 0x02, 0x00, 0x04, 0, 0, 0, 0, 0 };
+    CHECK(hid_kbd_parse_auto(boot, sizeof(boot), &ks) == 0);
+    CHECK(ks.modifiers == 0x02 && ks.keys[0] == 0x04);
+
+    /* Razer dongle: 8-byte, buttons at 0, int16 LE deltas at 4 and 6. */
+    const uint8_t mouse8[8] = { 0x01, 0x00, 0x00, 0x00, 0xF6, 0xFF, 0xFF, 0xFF };
+    hid_mouse_state_t ms;
+    int16_t dx = 0, dy = 0;
+    CHECK(hid_mouse_parse_auto(mouse8, sizeof(mouse8), &ms, &dx, &dy) == 0);
+    CHECK(ms.buttons == 0x01);
+    CHECK(dx == -10);
+    CHECK(dy == -1);
+
+    /* boot mouse falls through to the 3-byte decoder */
+    const uint8_t mouse3[3] = { 0x02, 0x05, 0xFB };
+    CHECK(hid_mouse_parse_auto(mouse3, sizeof(mouse3), &ms, &dx, &dy) == 0);
+    CHECK(ms.buttons == 0x02 && dx == 5 && dy == -5);
+    return 0;
+}
+
 int main(void)
 {
     if (test_keyboard()) return 1;
     if (test_keyboard_short()) return 1;
     if (test_mouse()) return 1;
     if (test_mouse_short()) return 1;
+    if (test_auto_parsers()) return 1;
     printf("test_hid: OK\n");
     return 0;
 }

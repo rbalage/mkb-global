@@ -20,6 +20,34 @@ jobs:
       - name: Aim pipeline golden test
         run: make -C tools/sim clean check
 
+  bindings:
+    name: validate bindings
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Schema and checksum checks
+        run: |
+          python3 - <<'PY'
+          import json, hashlib, os, sys
+
+          index = json.load(open("bindings/index.json"))
+          assert index["schema"] == 1
+          seen = set()
+          for entry in index["profiles"]:
+              path = os.path.join("bindings", entry["file"])
+              data = open(path, "rb").read()
+              digest = hashlib.sha256(data).hexdigest()
+              assert digest == entry["sha256"], f"checksum mismatch: {path}"
+              profile = json.loads(data)
+              assert profile["schema"] == 1, path
+              assert profile["id"] == entry["id"], path
+              assert profile["id"] not in seen, f"duplicate id: {path}"
+              seen.add(profile["id"])
+              for k in ("id", "name", "keys"):
+                  assert k in profile, f"{path}: missing {k}"
+          print(f"bindings OK: {len(index['profiles'])} profile(s)")
+          PY
+
   payloads:
     name: build payloads
     runs-on: ubuntu-24.04

@@ -10,3 +10,5 @@ tools/elfldr/*.elf
 tests/host/test_*
 !tests/host/test_*.c
 dist/
+*.dSYM/
+tools/sim/sim

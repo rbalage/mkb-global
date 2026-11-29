@@ -111,40 +111,51 @@ int usb_open(usb_dev_t *dev)
     int cfd = open(path, O_RDWR);
     if (cfd < 0) return -errno;
 
-    int iface = 0;
-    if (ioctl(cfd, USB_IFACE_DRIVER_DETACH, &iface) != 0)
-        log_warn("usb %s: driver detach failed errno=%d", dev->name, errno);
-
-    iface = 0;
-    if (ioctl(cfd, USB_CLAIM_INTERFACE, &iface) != 0) {
-        log_warn("usb %s: claim interface failed errno=%d (driver detached; reboot restores it)",
-                 dev->name, errno);
+    /* Detach and claim every interface we can (dongles expose several). */
+    int claimed_any = 0;
+    for (int iface = 0; iface < 4; iface++) {
+        int arg = iface;
+        (void)ioctl(cfd, USB_IFACE_DRIVER_DETACH, &arg);
+        arg = iface;
+        if (ioctl(cfd, USB_CLAIM_INTERFACE, &arg) == 0)
+            claimed_any++;
+    }
+    if (!claimed_any) {
+        log_warn("usb %s: could not claim any interface (driver detached; reboot restores it)",
+                 dev->name);
         close(cfd);
-        return -errno;
+        return -EBUSY;
     }
 
-    int in_fd = -1, in_ep = -1;
+    /* ugen splits endpoints per direction; open every readable node. */
+    dev->in_count = 0;
+    dev->errors = 0;
     for (int ep = 1; ep <= USB_MAX_ENDPOINT; ep++) {
         snprintf(path, sizeof(path), "/dev/usb/%s.%d", dev->name, ep);
         int fd = open(path, O_RDONLY | O_NONBLOCK);
-        if (fd >= 0) { in_fd = fd; in_ep = ep; break; }
+        if (fd < 0) continue;
+        int one = 1;
+        ioctl(fd, USB_SET_RX_SHORT_XFER, &one);
+
+        dev->in_fds[dev->in_count] = fd;
+        dev->in_eps[dev->in_count] = ep;
+        dev->in_count++;
     }
 
-    if (in_fd < 0) {
+    if (dev->in_count == 0) {
         log_warn("usb %s: no readable endpoint", dev->name);
         close(cfd);
         return -ENODEV;
     }
 
-    int one = 1;
-    ioctl(in_fd, USB_SET_RX_SHORT_XFER, &one);
+    dev->in_fd = dev->in_fds[0];
+    dev->in_ep = dev->in_eps[0];
 
     dev->ctrl_fd = cfd;
-    dev->in_fd = in_fd;
-    dev->in_ep = in_ep;
     dev->claimed = true;
 
-    log_info("usb %s: claimed %04x:%04x (IN ep%d)", dev->name, dev->vid, dev->pid, in_ep);
+    log_info("usb %s: claimed %04x:%04x (%d endpoint(s), first ep%d)",
+             dev->name, dev->vid, dev->pid, dev->in_count, dev->in_ep);
     return 0;
 }
 
@@ -160,11 +171,34 @@ int usb_read(usb_dev_t *dev, uint8_t *buf, size_t len)
     return (int)n;
 }
 
+int usb_read_any(usb_dev_t *dev, int *ep, uint8_t *buf, size_t len)
+{
+    if (!dev || dev->in_count <= 0) return -EBADF;
+
+    for (int i = 0; i < dev->in_count; i++) {
+        ssize_t n = read(dev->in_fds[i], buf, len);
+        if (n > 0) {
+            if (ep) *ep = dev->in_eps[i];
+            return (int)n;
+        }
+        if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+            dev->errors++;
+            log_debug("usb %s ep%d: read error %d (total %u)",
+                      dev->name, dev->in_eps[i], errno, dev->errors);
+        }
+    }
+    return 0;
+}
+
 void usb_close(usb_dev_t *dev)
 {
     if (!dev) return;
 
-    if (dev->in_fd >= 0) { close(dev->in_fd); dev->in_fd = -1; }
+    for (int i = 0; i < dev->in_count; i++) {
+        if (dev->in_fds[i] >= 0) { close(dev->in_fds[i]); dev->in_fds[i] = -1; }
+    }
+    dev->in_count = 0;
+    if (dev->in_fd >= 0) { dev->in_fd = -1; }
     if (dev->ctrl_fd >= 0) { close(dev->ctrl_fd); dev->ctrl_fd = -1; }
 
     if (dev->claimed)

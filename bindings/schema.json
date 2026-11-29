@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rbalage/mkb-global/bindings/schema.json",
+  "title": "mkb-global binding profile",
+  "description": "A per-game (or generic) mouse+keyboard to virtual-DualSense mapping.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "name", "keys"],
+  "properties": {
+    "schema": { "const": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$",
+      "description": "Stable identifier, e.g. ps5-default or gta6-onfoot"
+    },
+    "name": { "type": "string", "maxLength": 80 },
+    "author": { "type": "string", "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 400 },
+    "game": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title_id": {
+          "type": "string",
+          "description": "PS5 title id, or * for any title",
+          "pattern": "^(\\*|[A-Za-z0-9]{4,16})$"
+        },
+        "name": { "type": "string", "maxLength": 120 },
+        "versions": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Game versions this profile was tested with"
+        }
+      }
+    },
+    "mouse": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sensitivity": { "type": "number", "minimum": 0.1, "maximum": 10 },
+        "ads_multiplier": { "type": "number", "minimum": 0.1, "maximum": 1 },
+        "curve": { "type": "number", "minimum": 1, "maximum": 3 },
+        "deadzone": { "type": "number", "minimum": 0, "maximum": 8 },
+        "max_step": { "type": "number", "minimum": 1, "maximum": 127 },
+        "invert_y": { "type": "boolean" }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "description": "Keyboard usages mapped to pad buttons",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "button"],
+        "properties": {
+          "key": { "type": "string", "description": "HID usage name (space, e, f, up, …) or 0xNN" },
+          "button": { "$ref": "#/$defs/button" },
+          "note": { "type": "string", "maxLength": 80 }
+        }
+      }
+    },
+    "modifiers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shift": { "$ref": "#/$defs/button" },
+        "ctrl": { "$ref": "#/$defs/button" },
+        "alt": { "$ref": "#/$defs/button" }
+      }
+    },
+    "mouse_buttons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "left": { "$ref": "#/$defs/padAction" },
+        "right": { "$ref": "#/$defs/padAction" },
+        "middle": { "$ref": "#/$defs/padAction" },
+        "side1": { "$ref": "#/$defs/padAction" },
+        "side2": { "$ref": "#/$defs/padAction" }
+      }
+    },
+    "vehicle": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "throttle": { "type": "string", "description": "HID usage used as throttle" },
+        "brake": { "type": "string" },
+        "steer_left": { "type": "string" },
+        "steer_right": { "type": "string" }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "maxLength": 24 },
+      "maxItems": 8
+    }
+  },
+  "$defs": {
+    "button": {
+      "type": "string",
+      "enum": [
+        "cross", "circle", "square", "triangle",
+        "up", "down", "left", "right",
+        "l1", "r1", "l2", "r2", "l3", "r3",
+        "options", "create", "ps", "touchpad"
+      ]
+    },
+    "padAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pad": { "$ref": "#/$defs/button" },
+        "analog": { "type": "integer", "minimum": 0, "maximum": 255 }
+      },
+      "required": ["pad"]
+    }
+  }
+}

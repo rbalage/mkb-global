@@ -1,0 +1,57 @@
+name: Binding submission
+description: Submit a mouse+keyboard binding profile for a game
+title: "[binding] "
+labels: ["binding"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Profiles are **data only**. Do not attach game files, executables, screenshots with
+        personal information, or links to downloads. See `bindings/README.md` and
+        `bindings/schema.json` before submitting.
+
+  - type: input
+    id: game
+    attributes:
+      label: Game and version
+      placeholder: "Grand Theft Auto VI — PPSA38500 — 01.002.001"
+    validations:
+      required: true
+
+  - type: input
+    id: profile_id
+    attributes:
+      label: Profile id
+      description: Lowercase, matches the file name without .json
+      placeholder: "gta6-onfoot"
+    validations:
+      required: true
+
+  - type: textarea
+    id: profile
+    attributes:
+      label: Profile JSON
+      description: Paste the full profile. It must validate against bindings/schema.json
+      render: json
+    validations:
+      required: true
+
+  - type: textarea
+    id: caveats
+    attributes:
+      label: What works and what does not
+      placeholder: "Aim feels right at 3.0; zoom needs 0.3 ADS. Vehicle mode is manual."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: The profile contains no personal data.
+          required: true
+        - label: The profile contains no code, only mapping data.
+          required: true
+        - label: I tested this on the firmware and game version listed above.
+          required: true

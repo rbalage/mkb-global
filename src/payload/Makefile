@@ -16,6 +16,7 @@ ROOT := ..
 SRC  := main.c \
         $(ROOT)/common/log.c \
         $(ROOT)/config/config.c \
+        $(ROOT)/config/apply.c \
         $(ROOT)/mapping/mapping.c \
         $(ROOT)/input/hid.c \
         $(ROOT)/input/hid_desc.c \

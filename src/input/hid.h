@@ -33,4 +33,14 @@ int hid_mouse_parse(const uint8_t *buf, size_t len, hid_mouse_state_t *out);
 /* True if the 6-key array contains usage. */
 int hid_kbd_has_key(const hid_kbd_state_t *st, uint8_t usage);
 
+/* Device-tolerant variants used by the run loop. They accept both the plain
+ * boot report and the report-id-prefixed form observed on real dongles:
+ *   keyboard: 8-byte boot  [mods][rsv][k1..k6]
+ *             9-byte        [id=1][mods][rsv][k1..k6]
+ *   mouse:    3/4-byte boot [btn][dx][dy]([wheel]) with int8 deltas
+ *             8-byte        [btn][..][int16 dx][int16 dy]  (Razer-style)
+ */
+int hid_kbd_parse_auto(const uint8_t *buf, size_t len, hid_kbd_state_t *out);
+int hid_mouse_parse_auto(const uint8_t *buf, size_t len, hid_mouse_state_t *out, int16_t *dx, int16_t *dy);
+
 #endif /* MKB_HID_H */
