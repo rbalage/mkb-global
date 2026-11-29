@@ -438,6 +438,33 @@ static int mode_run(const char *config_path, const char *secs_arg)
     bool auto_vehicle = have_cfg ? cfg_bool(&file, "vehicle", "auto", true) : true;
     int auto_tick = 0;
 
+    /* Absolute stick mode: hold a key and the mouse becomes an absolute
+     * stick instead of a rate control. Mini-games (hotwiring, lockpicking,
+     * drills) need the stick to stay at a position; a velocity model always
+     * springs back when the mouse stops moving. */
+    mouse_hold_t hold = { 0 };
+    bool prev_analog = false;
+    bool analog_enabled = have_cfg ? cfg_bool(&file, "analog", "enabled", true) : true;
+    float analog_gain  = have_cfg ? cfg_float(&file, "analog", "gain", 0.45f) : 0.45f;
+    float analog_max   = have_cfg ? cfg_float(&file, "analog", "max", 110.0f) : 110.0f;
+    int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 1) : 1;
+    float analog_kb_scale = have_cfg ? cfg_float(&file, "analog", "kb_scale", 0.7f) : 0.7f;
+    const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "ralt") : "ralt";
+    uint8_t analog_mod = 0, analog_usage = 0;
+    if (analog_enabled && analog_key) {
+        if (!strcmp(analog_key, "ralt"))      analog_mod = 0x40;
+        else if (!strcmp(analog_key, "lalt")) analog_mod = 0x04;
+        else if (!strcmp(analog_key, "alt"))  analog_mod = 0x44;
+        else if (!strcmp(analog_key, "f7"))   analog_usage = 0x40;
+        else if (!strcmp(analog_key, "f8"))   analog_usage = 0x41;
+        else if (!strcmp(analog_key, "caps")) analog_usage = 0x39;
+        else if (!strcmp(analog_key, "none")) { /* disabled */ }
+        else {
+            analog_mod = 0x40;
+            log_warn("run: unknown analog.key '%s', using right alt", analog_key);
+        }
+    }
+
     if (have_cfg) {
         int pmin = cfg_int(&file, "vehicle", "pid_min", 50);
         int pmax = cfg_int(&file, "vehicle", "pid_max", 2000);
@@ -538,7 +565,54 @@ static int mode_run(const char *config_path, const char *secs_arg)
             uint32_t buttons;
             bool ads;
 
-            if (vehicle_mode) {
+            bool analog_active = false;
+            if (analog_mod)        analog_active = (kst.modifiers & analog_mod) != 0;
+            else if (analog_usage) analog_active = key_down(kst.keys, analog_usage);
+            if (!analog_enabled)   analog_active = false;
+
+            if (analog_active != prev_analog) {
+                if (analog_active)
+                    log_info("run: analog stick mode ON (%s)", analog_key);
+                else {
+                    hold.x = hold.y = 0.0f;
+                    acc.ax = acc.ay = 0.0f;   /* no velocity flick on release */
+                    log_info("run: analog stick mode OFF");
+                }
+                prev_analog = analog_active;
+            }
+            state_set_analog(analog_active);
+
+            if (analog_active) {
+                /* Mini-game: the mouse holds an absolute stick position.
+                 * Buttons keep their on-foot meaning so trigger/aim still work. */
+                buttons = mapping_buttons(kst.keys, kst.modifiers,
+                                          k_default_binds,
+                                          sizeof(k_default_binds) / sizeof(k_default_binds[0]));
+
+                ads = (mouse_buttons & 0x02) != 0;
+                if (mouse_buttons & 0x01) { buttons |= PAD_BUTTON_R2; in.r2 = 255; } else in.r2 = 0;
+                if (ads)                  { buttons |= PAD_BUTTON_L2; in.l2 = 255; } else in.l2 = 0;
+                if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }
+
+                mouse_step_hold(&acc, &cfg, analog_gain, analog_max, true,
+                                &hold, &in.right_x, &in.right_y);
+
+                if (analog_mirror) {
+                    /* GTA VI hotwiring wants mirrored stick positions:
+                     * sweep the mouse and both sticks move together. */
+                    int rx = (int)in.right_x - 128;
+                    int ry = (int)in.right_y - 128;
+                    if (analog_mirror >= 2) ry = -ry;
+                    in.left_x = (uint8_t)(128 - rx);
+                    in.left_y = (uint8_t)(128 + ry);
+                } else {
+                    mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
+                    int lx = (int)(((int)in.left_x - 128) * analog_kb_scale);
+                    int ly = (int)(((int)in.left_y - 128) * analog_kb_scale);
+                    in.left_x = (uint8_t)(128 + lx);
+                    in.left_y = (uint8_t)(128 + ly);
+                }
+            } else if (vehicle_mode) {
                 /* Drive: W = throttle (R2), S = brake (L2), A/D = steering.
                  * Aim/fire moves to L1/R1 like GTA's drive-by controls. */
                 buttons = mapping_buttons(kst.keys, kst.modifiers,
@@ -647,6 +721,12 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
+
+                analog_gain = cfg_float(&file, "analog", "gain", analog_gain);
+                analog_max  = cfg_float(&file, "analog", "max", analog_max);
+                analog_mirror = cfg_int(&file, "analog", "mirror", analog_mirror);
+                analog_kb_scale = cfg_float(&file, "analog", "kb_scale", analog_kb_scale);
+                analog_enabled = cfg_bool(&file, "analog", "enabled", analog_enabled);
 
                 bool want_auto = cfg_bool(&file, "vehicle", "auto", true);
                 if (want_auto && !auto_vehicle) {

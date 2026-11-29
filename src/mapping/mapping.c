@@ -245,3 +245,39 @@ void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
     *out_x = (uint8_t)(128 + round_i8(st->x));
     *out_y = (uint8_t)(128 + round_i8(st->y));
 }
+
+/* ---- absolute hold model (mini-games) ----------------------------------- */
+
+void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg, float gain,
+                     float max_units, bool active, mouse_hold_t *h,
+                     uint8_t *out_x, uint8_t *out_y)
+{
+    float dx = acc->ax;
+    float dy = cfg->invert_y ? -acc->ay : acc->ay;
+    acc->ax = 0.0f;
+    acc->ay = 0.0f;
+
+    if (active) {
+        if (gain < 0.005f) gain = 0.005f;
+        h->x += dx * gain;
+        h->y += dy * gain;
+
+        float lim = clampf(max_units, 8.0f, 127.0f);
+        float m2 = h->x * h->x + h->y * h->y;
+        if (m2 > lim * lim) {
+            float m = (float)isqrt32((uint32_t)m2);
+            if (m < 1.0f) m = 1.0f;
+            h->x = h->x / m * lim;
+            h->y = h->y / m * lim;
+        }
+    } else if (h->x != 0.0f || h->y != 0.0f) {
+        /* released: recentre quickly so normal aiming resumes cleanly */
+        h->x *= 0.45f;
+        h->y *= 0.45f;
+        if (h->x < 0.5f && h->x > -0.5f) h->x = 0.0f;
+        if (h->y < 0.5f && h->y > -0.5f) h->y = 0.0f;
+    }
+
+    *out_x = (uint8_t)(128 + round_i8(h->x));
+    *out_y = (uint8_t)(128 + round_i8(h->y));
+}

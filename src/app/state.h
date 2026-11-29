@@ -17,6 +17,7 @@ typedef struct {
 
 typedef struct {
     bool     vehicle_mode;
+    bool     analog_mode;
     bool     have_keyboard;
     bool     have_mouse;
     uint32_t frames;
@@ -30,6 +31,7 @@ typedef struct {
 void state_init(void);
 void state_set_pad(const pad_input_t *in);
 void state_set_mode(bool vehicle);
+void state_set_analog(bool on);
 void state_set_devices(bool kbd, bool mouse, const char *kb_name, const char *ms_name);
 void state_set_counters(uint32_t frames, uint32_t reports, uint32_t submit_fail, float fps);
 

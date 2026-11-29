@@ -40,6 +40,7 @@ interface exists.
 | Keyboard + mouse decoders (boot protocol and dongle layouts) | ✅ |
 | HID report-descriptor parser | ✅ |
 | Mouse aim: velocity model (fps-independent), radial shaping, ADS, dead zone, smoothing, vertical ratio | ✅ |
+| Absolute stick mode for mini-games (GTA VI hotwiring, lockpicking): hold `Right Alt` | ✅ |
 | WASD movement, key bindings, modifier bindings | ✅ |
 | Vehicle mode (throttle/brake/steer, mouse look) | ✅ manual (`V`) and **automatic** for GTA VI (experimental) |
 | Per-title profiles + hot reload | ✅ |

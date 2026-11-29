@@ -101,7 +101,7 @@ static const char k_index_html[] =
     "requestAnimationFrame(anim);}"
     "async function poll(){try{const s=await(await fetch(q('/api/state'))).json();"
     "target.lx=s.pad.lx;target.ly=s.pad.ly;target.rx=s.pad.rx;target.ry=s.pad.ry;"
-    "el('mode').textContent=s.mode==='vehicle'?'vehicle':'on foot';"
+    "el('mode').textContent=String(s.mode||'').replace('_',' ');"
     "el('frames').textContent=s.stats.frames;el('fps').textContent=s.stats.fps.toFixed(1)+' Hz';"
     "el('reports').textContent=s.stats.reports;el('fails').textContent=s.stats.submit_fail;"
     "el('kbd').textContent=s.input.keyboard?(s.devices.kb||'connected'):'not found';"
@@ -147,6 +147,9 @@ static const cfg_spec_t k_specs[] = {
     { "webui.allow_write",    SPEC_BOOL,  0.0, 1.0,   0 },
     { "webui.port",           SPEC_INT,   1,   65535, 8099 },
     { "vehicle.auto",         SPEC_BOOL,  0.0, 1.0,   1 },
+    { "analog.enabled",       SPEC_BOOL,  0.0, 1.0,   1 },
+    { "analog.gain",          SPEC_FLOAT, 0.05, 2.0,  0.45 },
+    { "analog.max",           SPEC_FLOAT, 20.0, 127.0, 110 },
 };
 
 #define SPEC_COUNT (sizeof(k_specs) / sizeof(k_specs[0]))
@@ -197,7 +200,7 @@ static void handle_state(http_response_t *res)
         "\"input\":{\"keyboard\":%s,\"mouse\":%s},"
         "\"stats\":{\"frames\":%u,\"reports\":%u,\"submit_fail\":%u,\"fps\":%.1f},"
         "\"devices\":{\"kb\":\"%s\",\"ms\":\"%s\"}}",
-        st.vehicle_mode ? "vehicle" : "on_foot",
+        st.analog_mode ? "analog" : (st.vehicle_mode ? "vehicle" : "on_foot"),
         pad.buttons, pad.lx, pad.ly, pad.rx, pad.ry, pad.l2, pad.r2,
         st.have_keyboard ? "true" : "false",
         st.have_mouse ? "true" : "false",

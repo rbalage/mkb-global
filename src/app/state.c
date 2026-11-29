@@ -42,6 +42,13 @@ void state_set_mode(bool vehicle)
     pthread_mutex_unlock(&g_lock);
 }
 
+void state_set_analog(bool on)
+{
+    pthread_mutex_lock(&g_lock);
+    g_stats.analog_mode = on;
+    pthread_mutex_unlock(&g_lock);
+}
+
 void state_set_devices(bool kbd, bool mouse, const char *kb_name, const char *ms_name)
 {
     pthread_mutex_lock(&g_lock);

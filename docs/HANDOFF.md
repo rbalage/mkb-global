@@ -24,6 +24,8 @@
   (button input reached the system UI and a game).
 - 15-minute continuous session: 54 035 frames at 60.03 Hz, zero failed injections.
 - Keyboard, mouse buttons, sticks and the vehicle toggle all reach the game.
+- GTA VI automatic vehicle mode verified in game (flag read, ON on entering, OFF on exit).
+- Absolute stick mode (`Right Alt`) reaches the game as both sticks; used for mini-games.
 - Frame-rate unlock (external payload) coexisted with the loop.
 
 ## Known limits
@@ -41,8 +43,9 @@
 - **Single instance:** `run` takes `/data/mkb/lock` (pid + liveness check). A second launch exits
   with a clear message — this fixed duplicate payloads fighting over the web port and starving
   the input loop.
-- **Vehicle watcher:** runs in its own thread, bounded pid scan (50…600 by default) with a 5 s
+- **Vehicle watcher:** runs in its own thread, bounded pid scan (50…2000 by default) with a 10 s
   back-off when the game is absent, publishes the flag; the 8 ms input loop only reads it.
+  The game is identified by title id (`sceKernelGetAppInfo`), not by an `eboot.bin` name match.
 - **Endpoint retirement:** ugen nodes that never carry data are closed after a few errors instead
   of being treated as a lost device.
 
@@ -58,6 +61,12 @@ The payload is installed as a Payload Manager local slot:
 `/data/pldmgr/payloads/local/mkb-global/{mkb.elf,meta.json}` → appears as **mkb-global** in the
 local payload list. Its behaviour comes from `/data/mkb/mode` (`run` = until stopped) and
 `/data/mkb/config.ini`; both survive reboots. No `elfldr` needed.
+
+## Mini-games
+
+A velocity model cannot hold a stick position, so GTA VI hotwiring (both sticks held inside an
+arc) was impossible. `[analog]` solves it: hold `Right Alt`, the mouse becomes an absolute stick
+and the left stick mirrors it; release recentres. See `docs/GTA6.md`.
 
 ## Next step
 

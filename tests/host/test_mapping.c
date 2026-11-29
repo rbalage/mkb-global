@@ -212,6 +212,49 @@ static int test_velocity(void)
     return 0;
 }
 
+static int test_hold(void)
+{
+    mouse_cfg_t cfg;
+    mouse_cfg_defaults(&cfg);
+
+    uint8_t x, y;
+    mouse_hold_t h = { 0 };
+
+    /* Accumulates: small movements add up into a held deflection. */
+    mouse_acc_t a = { .ax = 60.0f, .ay = 0.0f };
+    mouse_step_hold(&a, &cfg, 0.5f, 110.0f, true, &h, &x, &y);
+    int first = (int)x - 128;
+    CHECK(first > 20 && first < 45);
+
+    /* No new movement: the position is kept (not recentred). */
+    mouse_acc_t none = { 0 };
+    for (int i = 0; i < 30; i++) mouse_step_hold(&none, &cfg, 0.5f, 110.0f, true, &h, &x, &y);
+    CHECK((int)x - 128 == first);
+    CHECK(y == 128);
+
+    /* Radial clamp: long sweeps cannot exceed max_units. */
+    for (int i = 0; i < 50; i++) {
+        mouse_acc_t big = { .ax = 100.0f, .ay = 100.0f };
+        mouse_step_hold(&big, &cfg, 0.5f, 60.0f, true, &h, &x, &y);
+    }
+    float m = (float)((int)x - 128) * (float)((int)x - 128) +
+              (float)((int)y - 128) * (float)((int)y - 128);
+    CHECK(m <= 62.0f * 62.0f);
+    CHECK(x > 128 && y > 128);
+
+    /* Release: glides back to centre. */
+    for (int i = 0; i < 30; i++) mouse_step_hold(&none, &cfg, 0.5f, 110.0f, false, &h, &x, &y);
+    CHECK(x == 128 && y == 128);
+
+    /* invert_y is honoured. */
+    mouse_hold_t h2 = { 0 };
+    mouse_acc_t up = { .ay = -40.0f };
+    cfg.invert_y = true;
+    mouse_step_hold(&up, &cfg, 0.5f, 110.0f, true, &h2, &x, &y);
+    CHECK(y > 128);
+    return 0;
+}
+
 int main(void)
 {
     if (test_defaults()) return 1;
@@ -225,6 +268,7 @@ int main(void)
     if (test_left_stick()) return 1;
     if (test_smoothing()) return 1;
     if (test_velocity()) return 1;
+    if (test_hold()) return 1;
     printf("test_mapping: OK\n");
     return 0;
 }

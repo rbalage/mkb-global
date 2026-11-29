@@ -15,7 +15,7 @@ whether the player is on foot or in a vehicle, so we read that state instead of 
 
 | Step | Mechanism |
 |---|---|
-| Find the game | iterate pids, `kernel_dynlib_handle(pid, "eboot.bin")`; verify an ELF magic at the mapped base |
+| Find the game | iterate pids, `kernel_dynlib_handle(pid, "eboot.bin")`, then confirm the title with `sceKernelGetAppInfo` (many system processes load an `eboot.bin` too) |
 | Resolve the base | `kernel_dynlib_mapbase_addr(pid, handle)` (ASLR-aware) |
 | Read the flag | `mdbg_copyout(pid, base + 0x0adb8a30, &ptr, 8)`, then `mdbg_copyout(pid, ptr + 0x0c1c, &flag, 1)` |
 | Apply | `0` → on foot, `1` → in vehicle; the run loop switches the mapping layer |
@@ -38,6 +38,33 @@ auto = 1   # 1 = read the game flag, 0 = manual V toggle only
 
 Pressing `V` always toggles manually and **disables auto for the session** (the log says so), so
 the fallback never fights the automatic path.
+
+## Hotwiring and other stick mini-games
+
+GTA VI hotwiring needs **both sticks held at a spot** inside a highlighted arc while meters
+fill. A mouse-to-stick rate control cannot do that: the stick springs back to centre as soon as
+the mouse stops, and in vehicle mode the left stick is steering only (W/S are the pedals).
+
+**Hold `Right Alt`** while doing the mini-game:
+
+- the mouse becomes an **absolute** stick: it stays where you leave it, no spring-back;
+- the **left stick mirrors** it, so sweeping the mouse moves both sticks as the game expects;
+- release `Right Alt` and everything recentres, normal aiming resumes.
+
+Tuning (`[analog]` in `config.ini`, hot-reloads):
+
+```ini
+[analog]
+enabled = 1
+key = ralt      # ralt, lalt, alt (either), f7, f8, caps, none
+gain = 0.45     # stick units per mouse count (higher = less mouse travel)
+max = 110       # radius limit; lower it if you overshoot the arc
+mirror = 1      # 1 = mirrored left stick, 2 = mirror both axes, 0 = left stick on WASD
+kb_scale = 0.7  # left stick scale when mirror = 0
+```
+
+The dashboard shows `analog` as the mode while the key is held, and the log writes
+`run: analog stick mode ON/OFF`.
 
 ## Failure modes
 

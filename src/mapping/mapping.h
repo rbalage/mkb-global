@@ -53,6 +53,19 @@ void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
                          float dt_ms, mouse_smooth_t *st,
                          uint8_t *out_x, uint8_t *out_y);
 
+typedef struct {
+    float x, y;           /* absolute stick position in units, 0 = centre */
+} mouse_hold_t;
+
+/* Absolute "stick hold" model. Some mini-games need the stick to stay at a
+ * position (GTA VI hotwiring, lockpicking, drills), which a velocity model
+ * cannot do: the stick would spring back as soon as the mouse stops.
+ * While `active`, mouse deltas accumulate into a clamped vector; when the
+ * modifier is released the vector glides back to centre. */
+void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg, float gain,
+                     float max_units, bool active, mouse_hold_t *h,
+                     uint8_t *out_x, uint8_t *out_y);
+
 /* Builds a button bitmask from the 6-key rollover array + modifier byte. */
 uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
                          const key_bind_t *binds, size_t count);
