@@ -148,6 +148,20 @@ int http_parse_request(const char *buf, size_t len, http_request_t *out)
     return 0;
 }
 
+static void write_all(int fd, const void *buf, size_t len)
+{
+    const char *p = buf;
+    while (len > 0) {
+        ssize_t n = write(fd, p, len);
+        if (n < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        p += (size_t)n;
+        len -= (size_t)n;
+    }
+}
+
 static void send_response(int fd, const http_response_t *res)
 {
     char head[512];
@@ -160,8 +174,8 @@ static void send_response(int fd, const http_response_t *res)
                      "Connection: close\r\n"
                      "\r\n",
                      res->status, status_text(res->status), ct, res->body_len);
-    if (n > 0) (void)write(fd, head, (size_t)n);
-    if (res->body && res->body_len) (void)write(fd, res->body, res->body_len);
+    if (n > 0) write_all(fd, head, (size_t)n);
+    if (res->body && res->body_len) write_all(fd, res->body, res->body_len);
 }
 
 static void handle_client(int fd)
