@@ -424,6 +424,21 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (!got) break;
         }
 
+        /* A device that vanished must be released, otherwise hot-plug never
+         * retries it (the pointer would still look valid). */
+        if (kbd && kbd->errors > 8) {
+            log_warn("run: keyboard lost — waiting for a replug");
+            usb_close(kbd);
+            kbd = NULL;
+            state_set_devices(false, ms != NULL, "", ms ? ms->name : "");
+        }
+        if (ms && ms->errors > 8) {
+            log_warn("run: mouse lost — waiting for a replug");
+            usb_close(ms);
+            ms = NULL;
+            state_set_devices(kbd != NULL, false, kbd ? kbd->name : "", "");
+        }
+
         /* ---- submit every tick (~125 Hz) ---------------------------------- */
         {
             /* V toggles vehicle mode (edge triggered) */

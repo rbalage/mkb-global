@@ -178,6 +178,7 @@ int usb_read_any(usb_dev_t *dev, int *ep, uint8_t *buf, size_t len)
     for (int i = 0; i < dev->in_count; i++) {
         ssize_t n = read(dev->in_fds[i], buf, len);
         if (n > 0) {
+            dev->errors = 0;
             if (ep) *ep = dev->in_eps[i];
             return (int)n;
         }
