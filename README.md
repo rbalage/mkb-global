@@ -11,6 +11,7 @@
 
 <p align="center">
   <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-38e1c6">
+  <a href="https://github.com/rbalage/mkb-global/actions/workflows/build.yml"><img alt="build" src="https://github.com/rbalage/mkb-global/actions/workflows/build.yml/badge.svg"></a>
   <img alt="status" src="https://img.shields.io/badge/status-S0%20probe-8b7cff">
   <img alt="platform" src="https://img.shields.io/badge/platform-PS5%20(11.20)-1f2a45">
   <img alt="language" src="https://img.shields.io/badge/language-C11-555">
