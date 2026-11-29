@@ -17,6 +17,9 @@
 #define GTA6_DIRECTOR_RVA    0x0adb8a30ULL /* g_camGameplayDirector */
 #define GTA6_VEHICLE_OFFSET  0x0c1c       /* uint8_t: 0 = on foot, 1 = in vehicle */
 
+/* Restricts the pid scan (defaults 50..600). */
+void gta6_set_pid_range(int min_pid, int max_pid);
+
 /* Finds the running game process and its eboot base. 0 on success. */
 int gta6_find(uint32_t *pid, uint64_t *base);
 

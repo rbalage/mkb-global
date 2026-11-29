@@ -389,6 +389,12 @@ static int mode_run(const char *config_path, const char *secs_arg)
     bool auto_vehicle = have_cfg ? cfg_bool(&file, "vehicle", "auto", true) : true;
     int auto_tick = 0;
 
+    if (have_cfg) {
+        int pmin = cfg_int(&file, "vehicle", "pid_min", 50);
+        int pmax = cfg_int(&file, "vehicle", "pid_max", 600);
+        gta6_set_pid_range(pmin, pmax);
+    }
+
     if (auto_vehicle) {
         if (gta6_watch_start() == 0) log_info("run: automatic vehicle detection enabled");
         else { auto_vehicle = false; log_warn("run: watcher failed, use V"); }
@@ -586,6 +592,17 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
+
+                bool want_auto = cfg_bool(&file, "vehicle", "auto", true);
+                if (want_auto && !auto_vehicle) {
+                    auto_vehicle = true;
+                    gta6_watch_start();
+                    log_info("run: automatic vehicle detection re-enabled");
+                } else if (!want_auto && auto_vehicle) {
+                    auto_vehicle = false;
+                    gta6_watch_stop();
+                    log_info("run: automatic vehicle detection disabled by config");
+                }
                 log_info("run: config reloaded: sensitivity=%.2f curve=%.2f max_step=%.0f",
                          cfg.sensitivity, cfg.curve, cfg.max_step);
             }

@@ -18,7 +18,14 @@
 #include <ps5/kernel.h>
 #include <ps5/mdbg.h>
 
-#define APP_INFO_LEN 0x1000u
+static int g_pid_min = 50;
+static int g_pid_max = 600;
+
+void gta6_set_pid_range(int min_pid, int max_pid)
+{
+    if (min_pid > 0) g_pid_min = min_pid;
+    if (max_pid >= g_pid_min) g_pid_max = max_pid;
+}
 
 static int read_mem(uint32_t pid, uint64_t va, void *buf, size_t len)
 {
@@ -31,7 +38,7 @@ int gta6_find(uint32_t *pid_out, uint64_t *base_out)
 
     /* The launched title is the only process exposing "eboot.bin"; verify the
      * mapping really is an ELF image before trusting it. */
-    for (uint32_t pid = 1; pid < 4096; pid++) {
+    for (int pid = g_pid_min; pid <= g_pid_max; pid++) {
         uint32_t handle = 0;
         if (kernel_dynlib_handle((pid_t)pid, "eboot.bin", &handle) != 0) continue;
 
@@ -96,6 +103,8 @@ static void *watch_thread(void *arg)
 
     while (!g_stop) {
         if (!found) {
+            struct timespec t0, t1;
+            clock_gettime(CLOCK_MONOTONIC, &t0);
             if (gta6_find(&pid, &base) == 0) {
                 found = true;
                 fails = 0;
@@ -105,7 +114,10 @@ static void *watch_thread(void *arg)
                 pthread_mutex_lock(&g_lock);
                 g_valid = false;
                 pthread_mutex_unlock(&g_lock);
-                sleep_ms(2000);
+                clock_gettime(CLOCK_MONOTONIC, &t1);
+                long ms = (t1.tv_sec - t0.tv_sec) * 1000L + (t1.tv_nsec - t0.tv_nsec) / 1000000L;
+                if (ms > 250) log_debug("gta6: scan took %ld ms", ms);
+                sleep_ms(5000);
                 continue;
             }
         }
