@@ -15,6 +15,7 @@
  * License: GPL-3.0-or-later
  */
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,6 +38,7 @@
 
 #define LOG_DIR  "/data/mkb"
 #define MODE_PATH LOG_DIR "/mode"
+#define LOCK_PATH LOG_DIR "/lock"
 #define FRAME_MS 8 /* ~125 Hz injection */
 
 static void sleep_ms(unsigned ms)
@@ -274,8 +276,36 @@ static bool key_down(const uint8_t keys[6], uint8_t usage)
     return false;
 }
 
+static int acquire_instance_lock(void)
+{
+    int fd = open(LOCK_PATH, O_CREAT | O_EXCL | O_WRONLY, 0666);
+    if (fd < 0) {
+        FILE *fp = fopen(LOCK_PATH, "r");
+        long pid = 0;
+        if (fp) { if (fscanf(fp, "%ld", &pid) != 1) pid = 0; fclose(fp); }
+        if (pid > 0 && kill((pid_t)pid, 0) == 0) {
+            log_err("another instance is running (pid=%ld) — stop it first", pid);
+            return -1;
+        }
+        unlink(LOCK_PATH);
+        fd = open(LOCK_PATH, O_CREAT | O_EXCL | O_WRONLY, 0666);
+    }
+    if (fd < 0) return -1;
+
+    dprintf(fd, "%ld\n", (long)getpid());
+    close(fd);
+    return 0;
+}
+
+static void release_instance_lock(void)
+{
+    unlink(LOCK_PATH);
+}
+
 static int mode_run(const char *config_path, const char *secs_arg)
 {
+    if (acquire_instance_lock() != 0) return 3;
+
     unsigned max_seconds = 0;
     if (secs_arg) {
         int v = atoi(secs_arg);
@@ -631,6 +661,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     vpad_shutdown();
     if (kbd) usb_close(kbd);
     if (ms) usb_close(ms);
+    release_instance_lock();
     return 0;
 }
 
