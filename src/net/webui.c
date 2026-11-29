@@ -83,7 +83,7 @@ static const char k_index_html[] =
     "<span class=\"val\" id=\"v_smoothing\">–</span></span></div>"
     "<div class=\"row\"><span class=\"k\"><button id=\"save\" disabled>Save</button></span>"
     "<span id=\"savestate\" class=\"k\"></span></div></div>"
-    "<footer id=\"foot\">Read-only API unless webui.allow_write = 1. Changes apply within a second.</footer>"
+    "<footer id=\"foot\">Read-only API unless webui.allow_write = 1. Changes apply within a second.<br>Tip: turn off physical controllers while using mouse + keyboard.</footer>"
     "</main><script>"
     "const names=[['cross',0x4000],['circle',0x2000],['square',0x8000],['triangle',0x1000],"
     "['up',0x10],['down',0x40],['left',0x80],['right',0x20],['l1',0x400],['r1',0x800],"

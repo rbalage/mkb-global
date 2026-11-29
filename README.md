@@ -137,6 +137,8 @@ through the *Binding submission* issue template or a pull request. See [`binding
 
 ## Safety
 
+**Turn off physical controllers while using mouse + keyboard.** The console registers a real pad
+as controller 1 and games follow it; the virtual pad only takes over when it is the active one.
 The payload runs in RAM, patches no code, writes nothing to `/system*`, `app.db` or
 `/user/app`, and removes its virtual pad on exit. The one lasting side effect is that a
 detached USB device returns only on replug or reboot — hence the strict VID:PID allow-list.

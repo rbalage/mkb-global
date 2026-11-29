@@ -434,7 +434,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
     if (have_cfg) {
         int pmin = cfg_int(&file, "vehicle", "pid_min", 50);
-        int pmax = cfg_int(&file, "vehicle", "pid_max", 600);
+        int pmax = cfg_int(&file, "vehicle", "pid_max", 2000);
         gta6_set_pid_range(pmin, pmax);
     }
 

@@ -20,6 +20,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - Payload Manager local slot installer (`/data/pldmgr/payloads/local/mkb-global/`)
 - Injection rate raised to 125 Hz (8 ms) to reduce sampling jitter
 
+### Changed
+- Physical controllers must be off while using mouse + keyboard (documented; the virtual pad is
+  not controller 1 when a real pad is connected)
+- Vehicle watcher scans a wider pid range and reports scan timing when the game is absent
+
 ### Planned
 - Automatic vehicle detection to replace the **temporary** manual `V` toggle (issue #5)
 - In-game overlay menu (after the local web UI)

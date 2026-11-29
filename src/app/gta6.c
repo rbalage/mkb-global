@@ -19,7 +19,7 @@
 #include <ps5/mdbg.h>
 
 static int g_pid_min = 50;
-static int g_pid_max = 600;
+static int g_pid_max = 2000;
 
 void gta6_set_pid_range(int min_pid, int max_pid)
 {
@@ -116,8 +116,9 @@ static void *watch_thread(void *arg)
                 pthread_mutex_unlock(&g_lock);
                 clock_gettime(CLOCK_MONOTONIC, &t1);
                 long ms = (t1.tv_sec - t0.tv_sec) * 1000L + (t1.tv_nsec - t0.tv_nsec) / 1000000L;
-                if (ms > 250) log_debug("gta6: scan took %ld ms", ms);
-                sleep_ms(5000);
+                log_info("gta6: scan %d..%d took %ld ms, game not found",
+                         g_pid_min, g_pid_max, ms);
+                sleep_ms(10000);
                 continue;
             }
         }

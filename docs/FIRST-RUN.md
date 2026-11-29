@@ -5,6 +5,9 @@ For the first hardware session. Use a **spare** keyboard/mouse. Nothing here wri
 
 ## 0. Before you start
 
+- **Turn off / unplug the physical DualSense.** Otherwise the game follows it and ignores the
+  virtual pad.
+
 - [ ] Console idle (no download, no save in progress)
 - [ ] `elfldr` available (payload manager entry or `/data/pldgr`… whichever manager you use)
 - [ ] Latest artifacts: `dist/mkb.elf`, `dist/mkb-probe.elf` (or build locally)
