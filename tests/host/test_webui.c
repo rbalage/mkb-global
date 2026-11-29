@@ -244,7 +244,13 @@ int main(void)
     CHECK(strstr(buf, "HTTP/1.1 413") != NULL);
 
     /* token check */
-    CHECK(request((uint16_t)port, "GET", "/api/state", "wrong", NULL, buf, sizeof(buf)) > 0);
+    /* the dashboard must load from a bare address; writes need the token */
+    CHECK(request((uint16_t)port, "GET", "/", "", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+    CHECK(request((uint16_t)port, "GET", "/api/state", "", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+    CHECK(request((uint16_t)port, "PUT", "/api/config", "",
+                  "{\"mouse.sensitivity\":2}", buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 401") != NULL);
 
     http_server_stop();

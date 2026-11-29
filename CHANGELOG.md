@@ -3,7 +3,7 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1] — 2026-11-29
 
 ### Fixed
 - **HTTP:** read the full `Content-Length` body (profile PUTs split across TCP segments were
@@ -41,6 +41,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   mode on foot)
 
 ### Added
+- **Dashboard from a bare URL:** read requests (`/`, `/api/state`, `/api/config`, binding GETs)
+  no longer require the token, so entering the address shows the dashboard. Mutating requests
+  still require it; the UI has a **Write token** field and remembers it in `localStorage`
 - **Binding profiles as data**: nested JSON parser, schema-1 validation, a
   `/data/mkb/bindings/<id>.json` store, `GET /api/bindings`, `GET/PUT/DELETE
   /api/bindings/<id>` and `POST /api/bindings/<id>/activate`
@@ -57,11 +60,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   GTA VI title loads `<title_id>.json` when the game is found (vehicle watcher title)
 - `scripts/validate_bindings.py`: schema mirror, duplicate ids, index checksums; wired into CI
 
+## [Unreleased]
+
 ### Planned
 - In-game overlay menu (after the local web UI)
-- Community binding hub: `bindings/index.json`, download + checksum cache
-- Automatic profile switch by title id
-- Binding editor in the UI (v0.3 W3/W4)
+- Community hub download/cache for clients without a browser
+- Automatic profile switch for titles beyond GTA VI
+- Full binding editor (per-action rows)
 
 ## [0.3.0] — 2026-11-29
 

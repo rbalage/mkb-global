@@ -126,7 +126,13 @@ static int test_server(void)
     CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
     CHECK(strstr(buf, "{\"ok\":true}") != NULL);
 
+    /* reads are open (the dashboard loads from a bare URL) */
     n = http_get((uint16_t)port, "GET /api/version HTTP/1.1\r\n\r\n", buf, sizeof(buf));
+    CHECK(n > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+
+    /* writes still require the token */
+    n = http_get((uint16_t)port, "PUT /x HTTP/1.1\r\nContent-Length: 0\r\n\r\n", buf, sizeof(buf));
     CHECK(n > 0);
     CHECK(strstr(buf, "HTTP/1.1 401") != NULL);
 

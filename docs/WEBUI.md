@@ -13,9 +13,14 @@ same endpoints and JSON model.
 ## Security model
 
 - **Bind address** is configurable. Default `127.0.0.1` (console only). `0.0.0.0` is opt-in.
-- **Token required when bound to LAN.** Generated on first start, stored in `config.ini` as
-  `[webui] token = …`. Clients send `X-Mkb-Token` or `?token=`.
-- **Read-only by default.** Mutating endpoints require `[webui] allow_write = 1`.
+- **Reads are open on the LAN, writes require the token.** The dashboard must load from a bare
+  URL (`http://<ip>:8099/`); `GET /api/state`, `/api/config` and binding GETs are therefore
+  tokenless. Every mutating request (`PUT`/`POST`/`DELETE`) requires the token from `config.ini`
+  (`[webui] token = …`), sent as `X-Mkb-Token` or `?token=`.
+- **No secrets in reads.** `/api/config` exposes only the editable numeric/boolean keys, never the
+  token.
+- **Read-only by default.** Mutating endpoints require `[webui] allow_write = 1` **and** the
+  token. The dashboard has a “Write token” field and remembers it in `localStorage`.
 - No file browsing, no shell, no path parameters except binding ids validated by pattern.
 - Request cap 8 KiB, one request per connection, 2 s socket timeouts, `Connection: close`.
 - The server never logs tokens or full bodies.

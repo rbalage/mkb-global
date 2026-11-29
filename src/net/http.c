@@ -261,10 +261,12 @@ static void handle_client(int fd)
 
     char body[4096];
     if (used >= 16 && http_parse_request(buf, used, &req) == 0) {
-        if (g_token[0]) {
+        /* Reads are open on the LAN (the dashboard must load from a bare URL);
+         * anything that mutates state requires the token. */
+        if (g_token[0] && strcmp(req.method, "GET") != 0) {
             const char *given = req.token;
             if (!token_eq(given, g_token)) {
-                const char *msg = "{\"error\":\"unauthorized\"}";
+                const char *msg = "{\"error\":\"token required for writes\"}";
                 res.status = 401;
                 res.content_type = "application/json";
                 res.body = msg;

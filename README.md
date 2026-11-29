@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.3.0-ff5ad0">
+  <img alt="version" src="https://img.shields.io/badge/version-0.3.1-ff5ad0">
   <a href="https://github.com/rbalage/mkb-global/actions/workflows/build.yml"><img alt="build" src="https://github.com/rbalage/mkb-global/actions/workflows/build.yml/badge.svg"></a>
   <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-2af0ff">
   <img alt="platform" src="https://img.shields.io/badge/platform-PS5-1f2a45">
