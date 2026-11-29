@@ -81,12 +81,18 @@ mkb-global/
 ├── Dockerfile           Ubuntu 24.04 + clang-18/lld-18 + PS5 payload SDK
 ├── docs/
 │   ├── ARCH.md          architecture and open questions
+│   ├── HID.md           report formats and transport notes
+│   ├── ROADMAP.md       what can be built before the console is available
 │   ├── SAFETY.md        risk matrix, rollback, emergency steps
 │   ├── VDI.md           /dev/hid virtual-device interface notes
 │   ├── TESTPLAN.md      S0…S6 with pass criteria
 │   └── HANDOFF.md       current state, next step, incidents
 ├── scripts/             build / deploy / log fetch
-└── src/probe/           S0 probe payload
+├── src/probe/           S0 probe payload
+├── src/payload/         S1/S2 payload (virtual pad modes)
+├── src/{vpad,mapping,input,config,common}/   modules
+├── tests/host/          pure-module unit tests (no SDK)
+└── config.example.ini   sample configuration
 ```
 
 ## Quick start
