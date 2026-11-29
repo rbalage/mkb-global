@@ -3,6 +3,7 @@
  * License: GPL-3.0-or-later
  */
 #include <arpa/inet.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
@@ -19,6 +20,41 @@
 
 static const char *CFG = "/tmp/mkb-webui-test.ini";
 static const char *BDIR = "/tmp/mkb-bindings-test";
+
+static webui_ctx_t *g_small_ctx;
+static int g_small_status;
+
+static void *small_stack_handler(void *arg)
+{
+    (void)arg;
+    http_request_t req;
+    memset(&req, 0, sizeof(req));
+    snprintf(req.method, sizeof(req.method), "GET");
+    snprintf(req.path, sizeof(req.path), "/api/bindings");
+    snprintf(req.token, sizeof(req.token), "t0k");
+    http_response_t res;
+    memset(&res, 0, sizeof(res));
+    webui_handler(&req, &res, g_small_ctx);
+    g_small_status = res.status;
+    return NULL;
+}
+
+/* The payload's HTTP thread used to have a small stack; a 25 KB cfg_t plus the
+ * handler locals overflowed it. Keep a 64 KB regression check. */
+static int test_small_stack(webui_ctx_t *ctx)
+{
+    g_small_ctx = ctx;
+    g_small_status = 0;
+    pthread_attr_t at;
+    pthread_attr_init(&at);
+    if (pthread_attr_setstacksize(&at, 64 * 1024) != 0) { pthread_attr_destroy(&at); return 1; }
+    pthread_t th;
+    int rc = pthread_create(&th, &at, small_stack_handler, NULL);
+    pthread_attr_destroy(&at);
+    if (rc != 0) return 1;
+    pthread_join(th, NULL);
+    return g_small_status == 200 ? 0 : 1;
+}
 
 static int request_ex(uint16_t port, const char *method, const char *path,
                       const char *token, const char *body, int split,
@@ -165,6 +201,7 @@ int main(void)
     CHECK(request((uint16_t)port, "GET", "/api/bindings/web-test", "t0k", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
     CHECK(strstr(buf, "\"id\":\"web-test\"") != NULL);
+    CHECK(test_small_stack(&ctx) == 0);
 
     CHECK(request((uint16_t)port, "POST", "/api/bindings/web-test/activate", "t0k",
                   NULL, buf, sizeof(buf)) > 0);

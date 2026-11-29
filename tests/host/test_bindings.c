@@ -211,6 +211,11 @@ static int test_store(void)
     CHECK(!strcmp(loaded.id, "store-test"));
     CHECK(loaded.key_count == 2);
 
+    binding_t found;
+    CHECK(binding_find_for_title(dir, "PPSA00001", &found, err, sizeof(err)) == 0);
+    CHECK(!strcmp(found.id, "store-test"));
+    CHECK(binding_find_for_title(dir, "PPSA99999", &found, err, sizeof(err)) != 0);
+
     CHECK(binding_remove(dir, "store-test") == 0);
     CHECK(binding_list(dir, meta, 4) == 0);
     CHECK(binding_remove(dir, "store-test") != 0);

@@ -355,7 +355,14 @@ int http_server_start(const char *bind_addr, uint16_t port,
     }
 
     g_listen_fd = fd;
-    if (pthread_create(&g_thread, NULL, server_thread, NULL) != 0) {
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    /* Handlers use a few KB of locals; 256 KB keeps them far from the default
+     * small payload thread stack (a 25 KB cfg_t + list was enough to overflow). */
+    pthread_attr_setstacksize(&attr, 256 * 1024);
+    int trc = pthread_create(&g_thread, &attr, server_thread, NULL);
+    pthread_attr_destroy(&attr);
+    if (trc != 0) {
         close(fd);
         g_listen_fd = -1;
         return -1;

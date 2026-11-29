@@ -277,6 +277,10 @@ static const cfg_spec_t k_specs[] = {
 
 #define SPEC_COUNT (sizeof(k_specs) / sizeof(k_specs[0]))
 
+/* The HTTP server is single-threaded; a shared config scratch keeps ~25 KB off
+ * the handler stack (the payload's thread stack is small). */
+static cfg_t g_cfg;
+
 static void split_key(const char *key, char *section, size_t scen, char *name, size_t nlen)
 {
     const char *dot = strchr(key, '.');
@@ -345,8 +349,8 @@ static void handle_version(http_response_t *res)
 static void handle_config_get(const webui_ctx_t *ctx, http_response_t *res)
 {
     static char buf[1024];
-    cfg_t file;
-    bool loaded = ctx && ctx->config_path && cfg_load(&file, ctx->config_path) == 0;
+    cfg_t *filep = &g_cfg;
+    bool loaded = ctx && ctx->config_path && cfg_load(filep, ctx->config_path) == 0;
     size_t o = 0;
 
     o += (size_t)snprintf(buf + o, sizeof(buf) - o, "{");
@@ -354,10 +358,10 @@ static void handle_config_get(const webui_ctx_t *ctx, http_response_t *res)
         char section[32], name[48];
         split_key(k_specs[i].key, section, sizeof(section), name, sizeof(name));
 
-        const char *v = loaded ? cfg_str(&file, section, name, NULL) : NULL;
+        const char *v = loaded ? cfg_str(filep, section, name, NULL) : NULL;
         double value = k_specs[i].dflt;
         if (v) {
-            if (k_specs[i].type == SPEC_BOOL) value = cfg_bool(&file, section, name, value != 0) ? 1 : 0;
+            if (k_specs[i].type == SPEC_BOOL) value = cfg_bool(filep, section, name, value != 0) ? 1 : 0;
             else {
                 value = atof(v);
                 if (value != value || value > 1e30 || value < -1e30) value = k_specs[i].dflt;
@@ -401,8 +405,8 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
     if (n < 0) { json_error(res, 400, "invalid json"); return; }
     if (n == 0) { json_error(res, 400, "no fields"); return; }
 
-    cfg_t file;
-    if (cfg_load(&file, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
+    cfg_t *filep = &g_cfg;
+    if (cfg_load(filep, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
 
     char applied[512];
     size_t a = 0;
@@ -437,7 +441,7 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
 
         char section[32], name[48];
         split_key(spec->key, section, sizeof(section), name, sizeof(name));
-        if (cfg_set(&file, section, name, value) != 0) {
+        if (cfg_set(filep, section, name, value) != 0) {
             json_error(res, 500, "config full");
             return;
         }
@@ -449,7 +453,7 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
                               a ? "," : "", spec->key);
     }
 
-    if (cfg_save(&file, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
+    if (cfg_save(filep, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
 
     static char out[640];
     int len = snprintf(out, sizeof(out), "{\"ok\":true,\"applied\":[%s]}", applied);
@@ -521,13 +525,12 @@ static int bindings_id_from_path(const char *path, char *id, size_t n, bool *act
 static void handle_bindings_list(const webui_ctx_t *ctx, http_response_t *res)
 {
     static char buf[16384];
-    binding_meta_t list[BINDING_META_MAX];
+    static binding_meta_t list[BINDING_META_MAX];
     int n = binding_list(bindings_dir_of(ctx), list, BINDING_META_MAX);
 
     const char *active = "";
-    cfg_t file;
-    if (ctx && ctx->config_path && cfg_load(&file, ctx->config_path) == 0)
-        active = cfg_str(&file, "bindings", "active", "");
+    if (ctx && ctx->config_path && cfg_load(&g_cfg, ctx->config_path) == 0)
+        active = cfg_str(&g_cfg, "bindings", "active", "");
 
     size_t o = 0;
     o = appf(buf, sizeof(buf), o, "{\"active\":\"");
@@ -634,10 +637,10 @@ static void handle_binding_activate(const webui_ctx_t *ctx, const char *id,
     }
     if (strcmp(b.id, id) != 0) { json_error(res, 400, "profile id mismatch"); return; }
 
-    cfg_t file;
-    if (cfg_load(&file, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
-    if (cfg_set(&file, "bindings", "active", id) != 0) { json_error(res, 500, "config full"); return; }
-    if (cfg_save(&file, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
+    cfg_t *filep = &g_cfg;
+    if (cfg_load(filep, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
+    if (cfg_set(filep, "bindings", "active", id) != 0) { json_error(res, 500, "config full"); return; }
+    if (cfg_save(filep, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
 
     static char out[256];
     int len = snprintf(out, sizeof(out), "{\"ok\":true,\"active\":\"%s\"}", id);

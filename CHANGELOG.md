@@ -25,6 +25,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   reloads; dashboard defaults match the firmware; oversized JSON/config responses are bounded
 - **Payload:** mode-file strings are copied out of the stack buffer before use; early failures
   release the instance lock and close devices
+- **HTTP thread stack:** the first `/api/bindings` request overflowed the small payload thread
+  stack (25 KB `cfg_t` + list locals) and killed the payload. The server now gets a 256 KB stack,
+  the handlers use a shared static config scratch, and a 64 KB-stack regression test guards it
 - **Audit:** 500k randomized parser inputs under ASan/UBSan, CI fuzz target, report in
   `docs/AUDIT-2026-11-29.md`
 

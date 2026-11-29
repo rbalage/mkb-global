@@ -621,6 +621,23 @@ int binding_list(const char *dir, binding_meta_t *out, size_t max)
     return (int)n;
 }
 
+int binding_find_for_title(const char *dir, const char *title_id, binding_t *out,
+                           char *err, size_t errlen)
+{
+    if (!dir || !title_id || !*title_id || !out) return -1;
+
+    binding_meta_t list[BINDING_META_MAX];
+    int n = binding_list(dir, list, BINDING_META_MAX);
+    for (int i = 0; i < n; i++) {
+        if (strcmp(list[i].title_id, title_id) != 0) continue;
+        char path[512];
+        snprintf(path, sizeof(path), "%s/%s.json", dir, list[i].id);
+        if (binding_load_file(path, out, err, errlen) == 0) return 0;
+    }
+    if (err && errlen) snprintf(err, errlen, "no profile for %s", title_id);
+    return -1;
+}
+
 int binding_save(const char *dir, const binding_t *b, const char *json,
                  char *err, size_t errlen)
 {

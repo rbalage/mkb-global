@@ -53,5 +53,5 @@ After adding or editing a profile, refresh the index (ids and hashes):
 python3 scripts/validate_bindings.py --update
 ```
 
-Naming note: auto-selection looks for `<title_id>.json`, but the hub uses descriptive ids.
-Either name a file `PPSA38500.json` for auto-load, or activate it once in the dashboard.
+Naming note: auto-selection first tries `<title_id>.json`, then scans the store for a profile
+whose `game.title_id` matches the running title, so descriptive names like `gta6.json` work.

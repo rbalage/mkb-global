@@ -949,7 +949,11 @@ static int mode_run(const char *config_path, const char *secs_arg)
                     snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, title);
                     binding_t nb;
                     char berr[160];
-                    if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
+                    int loaded = binding_load_file(bp, &nb, berr, sizeof(berr)) == 0;
+                    if (!loaded)
+                        loaded = binding_find_for_title(bindings_dir, title, &nb,
+                                                        berr, sizeof(berr)) == 0;
+                    if (loaded) {
                         bind = nb;
                         binding_mouse_apply(&cfg, &bind);
                         log_info("bindings: auto-selected '%s' for %s", bind.id, title);
