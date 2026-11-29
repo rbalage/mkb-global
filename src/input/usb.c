@@ -143,7 +143,7 @@ int usb_open(usb_dev_t *dev)
     }
 
     if (dev->in_count == 0) {
-        log_warn("usb %s: no readable endpoint", dev->name);
+        log_debug("usb %s: no readable endpoint yet", dev->name);
         close(cfd);
         return -ENODEV;
     }

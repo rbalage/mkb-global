@@ -339,8 +339,15 @@ static int mode_run(const char *config_path, const char *secs_arg)
         const char *bind_addr = have_cfg ? cfg_str(&file, "webui", "bind", "127.0.0.1") : "127.0.0.1";
         const char *token = have_cfg ? cfg_str(&file, "webui", "token", "") : "";
         int want = have_cfg ? cfg_int(&file, "webui", "port", 8099) : 8099;
-        int bound = http_server_start(bind_addr, (uint16_t)(want > 0 ? want : 8099),
+        int bound = -1;
+        for (int attempt = 0; attempt < 5 && bound <= 0; attempt++) {
+            bound = http_server_start(bind_addr, (uint16_t)(want > 0 ? want : 8099),
                                       token, webui_handler, &wctx);
+            if (bound <= 0 && attempt < 4) {
+                log_warn("web ui: port busy (%d), retrying in 1 s", bound);
+                sleep_ms(1000);
+            }
+        }
         if (bound > 0) log_info("web ui: http://%s:%d/", bind_addr, bound);
         else log_warn("web ui: could not start on %s:%d (%d)", bind_addr, want, bound);
     }
