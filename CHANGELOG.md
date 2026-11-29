@@ -43,7 +43,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ### Added
 - **Dashboard from a bare URL:** read requests (`/`, `/api/state`, `/api/config`, binding GETs)
   no longer require the token, so entering the address shows the dashboard. Mutating requests
-  still require it; the UI has a **Write token** field and remembers it in `localStorage`
+  still require it by default; the UI has a **Write token** field and remembers it in
+  `localStorage`. On a trusted LAN `[webui] protect_writes = 0` removes that requirement (the
+  tested console uses it), and the UI hides the token field
+- **`[bindings] apply_mouse`:** set 0 to keep `[mouse]`/dashboard sensitivity authoritative when
+  a profile is activated or auto-selected (profiles no longer reset the tuned value on restart)
 - **Binding profiles as data**: nested JSON parser, schema-1 validation, a
   `/data/mkb/bindings/<id>.json` store, `GET /api/bindings`, `GET/PUT/DELETE
   /api/bindings/<id>` and `POST /api/bindings/<id>/activate`

@@ -24,6 +24,7 @@ static pthread_t g_thread;
 static http_handler_fn g_handler;
 static void *g_ctx;
 static char g_token[HTTP_MAX_TOKEN];
+static bool g_protect_writes = true;
 
 static const char *status_text(int status)
 {
@@ -263,7 +264,7 @@ static void handle_client(int fd)
     if (used >= 16 && http_parse_request(buf, used, &req) == 0) {
         /* Reads are open on the LAN (the dashboard must load from a bare URL);
          * anything that mutates state requires the token. */
-        if (g_token[0] && strcmp(req.method, "GET") != 0) {
+        if (g_protect_writes && g_token[0] && strcmp(req.method, "GET") != 0) {
             const char *given = req.token;
             if (!token_eq(given, g_token)) {
                 const char *msg = "{\"error\":\"token required for writes\"}";
@@ -371,6 +372,11 @@ int http_server_start(const char *bind_addr, uint16_t port,
     }
 
     return (int)ntohs(addr.sin_port);
+}
+
+void http_set_write_protection(bool on)
+{
+    g_protect_writes = on;
 }
 
 void http_server_stop(void)

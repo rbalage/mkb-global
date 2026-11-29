@@ -147,6 +147,9 @@ static const char k_index_html[] =
     "try{if(!T)T=localStorage.getItem('mkbToken')||'';if(T)localStorage.setItem('mkbToken',T);}catch(e){}"
     "const el=id=>document.getElementById(id);"
     "el('tok').value=T;"
+    "function tokenUi(c){const on=!(c&&c['webui.protect_writes']===false);"
+    "el('tok').parentElement.parentElement.style.display=on?'':'none';"
+    "el('savestate').textContent=on?(T?'':'token needed for saving'):'writes open (trusted LAN)';}"
     "el('toksave').addEventListener('click',()=>{T=el('tok').value.trim();"
     "try{localStorage.setItem('mkbToken',T);}catch(e){}"
     "el('savestate').textContent=T?'token saved':'token cleared';});"
@@ -170,7 +173,7 @@ static const char k_index_html[] =
     "async function loadCfg(){try{const c=await(await fetch(q('/api/config'))).json();"
     "keys.forEach(k=>{const id=sid(k);if(c[k]!==undefined){el(id).value=c[k];el('v_'+id).textContent=(+c[k]).toFixed(id==='max_step'?0:2);}});"
     "el('save').disabled=!(c['webui.allow_write']===true||c['webui.allow_write']===1);"
-    "el('foot').textContent=c['webui.allow_write']?'Write enabled. Changes apply within a second.':'Read-only: set webui.allow_write = 1 in config.ini.';"
+    "tokenUi(c);el('foot').textContent=c['webui.allow_write']?'Write enabled. Changes apply within a second.':'Read-only: set webui.allow_write = 1 in config.ini.';"
     "}catch(e){}}"
     "keys.forEach(k=>{const id=sid(k);el(id).addEventListener('input',()=>el('v_'+id).textContent=(+el(id).value).toFixed(id==='max_step'?0:2));});"
     "el('save').addEventListener('click',async()=>{const body={};keys.forEach(k=>body[k]=+el(sid(k)).value);"
@@ -272,6 +275,7 @@ static const cfg_spec_t k_specs[] = {
     { "safety.max_hold_ms",   SPEC_INT,   0,   60000, 8000 },
     { "safety.fail_limit",    SPEC_INT,   0,   10,    3 },
     { "webui.allow_write",    SPEC_BOOL,  0.0, 1.0,   0 },
+    { "webui.protect_writes", SPEC_BOOL,  0.0, 1.0,   1 },
     { "webui.port",           SPEC_INT,   1,   65535, 8099 },
     { "vehicle.auto",         SPEC_BOOL,  0.0, 1.0,   1 },
     { "analog.enabled",       SPEC_BOOL,  0.0, 1.0,   1 },

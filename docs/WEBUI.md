@@ -19,8 +19,10 @@ same endpoints and JSON model.
   (`[webui] token = …`), sent as `X-Mkb-Token` or `?token=`.
 - **No secrets in reads.** `/api/config` exposes only the editable numeric/boolean keys, never the
   token.
-- **Read-only by default.** Mutating endpoints require `[webui] allow_write = 1` **and** the
-  token. The dashboard has a “Write token” field and remembers it in `localStorage`.
+- **Read-only by default.** Mutating endpoints require `[webui] allow_write = 1` and, unless
+  `[webui] protect_writes = 0`, the token. The dashboard has a “Write token” field and remembers
+  it in `localStorage`. `protect_writes = 0` is an explicit trusted-LAN opt-out (the UI hides the
+  token field); keep it at 1 on shared networks.
 - No file browsing, no shell, no path parameters except binding ids validated by pattern.
 - Request cap 8 KiB, one request per connection, 2 s socket timeouts, `Connection: close`.
 - The server never logs tokens or full bodies.

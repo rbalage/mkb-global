@@ -431,6 +431,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     char active_id[64] = "";
     char auto_title[16] = "";
     bool bind_auto = have_cfg ? cfg_bool(&file, "bindings", "auto", true) : true;
+    bool bind_apply_mouse = have_cfg ? cfg_bool(&file, "bindings", "apply_mouse", true) : true;
     time_t bind_mtime = 0;
     if (have_cfg) {
         snprintf(active_id, sizeof(active_id), "%s",
@@ -441,7 +442,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
         snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, active_id);
         char berr[160];
         if (binding_load_file(bp, &bind, berr, sizeof(berr)) == 0) {
-            binding_mouse_apply(&cfg, &bind);
+            if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
             struct stat st;
             if (stat(bp, &st) == 0) bind_mtime = st.st_mtime;
             log_info("bindings: active '%s' (%zu keys, %s)", bind.id, bind.key_count, bind.name);
@@ -505,8 +506,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
         const char *token = have_cfg ? cfg_str(&file, "webui", "token", "") : "";
         int want = have_cfg ? cfg_int(&file, "webui", "port", 8099) : 8099;
 
-        /* A LAN-reachable UI without a token is an open door. */
-        if (strcmp(bind_addr, "127.0.0.1") != 0 && (!token || !*token)) {
+        bool protect = have_cfg ? cfg_bool(&file, "webui", "protect_writes", true) : true;
+        http_set_write_protection(protect);
+        /* A LAN-reachable UI with write protection but no token is an open door. */
+        if (protect && strcmp(bind_addr, "127.0.0.1") != 0 && (!token || !*token)) {
             log_warn("web ui: no token set, binding to 127.0.0.1 instead of %s", bind_addr);
             bind_addr = "127.0.0.1";
         }
@@ -968,7 +971,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                                                         berr, sizeof(berr)) == 0;
                     if (loaded) {
                         bind = nb;
-                        binding_mouse_apply(&cfg, &bind);
+                        if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
                         log_info("bindings: auto-selected '%s' for %s", bind.id, title);
                     }
                     snprintf(auto_title, sizeof(auto_title), "%s", title);
@@ -978,8 +981,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
                 wctx.allow_write = cfg_bool(&file, "webui", "allow_write", wctx.allow_write);
+                http_set_write_protection(cfg_bool(&file, "webui", "protect_writes", true));
 
                 bind_auto = cfg_bool(&file, "bindings", "auto", bind_auto);
+                bind_apply_mouse = cfg_bool(&file, "bindings", "apply_mouse", bind_apply_mouse);
                 char want_id[64];
                 snprintf(want_id, sizeof(want_id), "%s",
                          cfg_str(&file, "bindings", "active", ""));
@@ -992,7 +997,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                         char berr[160];
                         if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
                             bind = nb;
-                            binding_mouse_apply(&cfg, &bind);
+                            if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
                             struct stat st;
                             bind_mtime = (stat(bp, &st) == 0) ? st.st_mtime : 0;
                             log_info("bindings: switched to '%s' (%zu keys)", bind.id, bind.key_count);

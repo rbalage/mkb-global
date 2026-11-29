@@ -47,6 +47,10 @@ int http_server_start(const char *bind_addr, uint16_t port,
 
 void http_server_stop(void);
 
+/* When off, mutating requests do not need the token (explicit trusted-LAN
+ * opt-out, webui.protect_writes = 0). Reads are always tokenless. */
+void http_set_write_protection(bool on);
+
 /* JSON string escaping into out (always NUL-terminated). Returns bytes written. */
 size_t http_json_escape(char *out, size_t cap, const char *in);
 

@@ -142,6 +142,17 @@ static int test_server(void)
     CHECK(strstr(buf, "HTTP/1.1 404") != NULL);
 
     http_server_stop();
+
+    /* explicit trusted-LAN opt-out: writes no longer need the token */
+    http_set_write_protection(false);
+    port = http_server_start("127.0.0.1", 0, "tok", handler, NULL);
+    CHECK(port > 0);
+    n = http_get((uint16_t)port, "PUT /api/version HTTP/1.1\r\nContent-Length: 0\r\n\r\n",
+                 buf, sizeof(buf));
+    CHECK(n > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+    http_server_stop();
+    http_set_write_protection(true);
     return 0;
 }
 
