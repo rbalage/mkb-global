@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Run pure-C module tests
-        run: make -C tests/host test
+        run: make -C tests/host clean test
 
   payloads:
     name: build payloads
