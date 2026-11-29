@@ -27,9 +27,16 @@ void gta6_set_pid_range(int min_pid, int max_pid)
     if (max_pid >= g_pid_min) g_pid_max = max_pid;
 }
 
+static int g_scan_candidates;
+static int g_scan_reads;
+
 static int read_mem(uint32_t pid, uint64_t va, void *buf, size_t len)
 {
-    return mdbg_copyout((pid_t)pid, (intptr_t)va, buf, len) ? -1 : 0;
+    if (mdbg_copyout((pid_t)pid, (intptr_t)va, buf, len) == 0)
+        return 0;
+    if (kernel_proc_copyout((pid_t)pid, (intptr_t)va, buf, len) == 0)
+        return 0;
+    return -1;
 }
 
 int gta6_find(uint32_t *pid_out, uint64_t *base_out)
@@ -38,6 +45,9 @@ int gta6_find(uint32_t *pid_out, uint64_t *base_out)
 
     /* The launched title is the only process exposing "eboot.bin"; verify the
      * mapping really is an ELF image before trusting it. */
+    g_scan_candidates = 0;
+    g_scan_reads = 0;
+
     for (int pid = g_pid_min; pid <= g_pid_max; pid++) {
         uint32_t handle = 0;
         if (kernel_dynlib_handle((pid_t)pid, "eboot.bin", &handle) != 0) continue;
@@ -45,8 +55,13 @@ int gta6_find(uint32_t *pid_out, uint64_t *base_out)
         intptr_t base = kernel_dynlib_mapbase_addr((pid_t)pid, handle);
         if (base <= 0) continue;
 
+        g_scan_candidates++;
+
         uint8_t magic[4] = { 0 };
-        if (read_mem(pid, (uint64_t)base, magic, sizeof(magic)) != 0) continue;
+        if (read_mem(pid, (uint64_t)base, magic, sizeof(magic)) == 0)
+            g_scan_reads++;
+        else
+            continue;
         if (!(magic[0] == 0x7f && magic[1] == 'E' && magic[2] == 'L' && magic[3] == 'F'))
             continue;
 
@@ -116,8 +131,8 @@ static void *watch_thread(void *arg)
                 pthread_mutex_unlock(&g_lock);
                 clock_gettime(CLOCK_MONOTONIC, &t1);
                 long ms = (t1.tv_sec - t0.tv_sec) * 1000L + (t1.tv_nsec - t0.tv_nsec) / 1000000L;
-                log_info("gta6: scan %d..%d took %ld ms, game not found",
-                         g_pid_min, g_pid_max, ms);
+                log_info("gta6: scan %d..%d took %ld ms, not found (candidates=%d readable=%d)",
+                         g_pid_min, g_pid_max, ms, g_scan_candidates, g_scan_reads);
                 sleep_ms(10000);
                 continue;
             }
