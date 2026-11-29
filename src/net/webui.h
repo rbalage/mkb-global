@@ -10,8 +10,9 @@
 #include "net/http.h"
 
 typedef struct {
-    const char *config_path; /* INI file to read and write */
-    bool        allow_write; /* false → PUT endpoints answer 403 */
+    const char *config_path;  /* INI file to read and write */
+    const char *bindings_dir; /* directory of <id>.json profiles */
+    bool        allow_write;  /* false → PUT/POST/DELETE endpoints answer 403 */
 } webui_ctx_t;
 
 /* HTTP handler for the UI and JSON API. Pass to http_server_start(). */

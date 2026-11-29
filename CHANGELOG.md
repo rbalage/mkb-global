@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Added
+- **Binding profiles as data**: nested JSON parser, schema-1 validation, a
+  `/data/mkb/bindings/<id>.json` store, `GET /api/bindings`, `GET/PUT/DELETE
+  /api/bindings/<id>` and `POST /api/bindings/<id>/activate`
+- Dashboard **Profiles** card: list, activate, edit, delete, import/paste JSON
+- The input loop uses the active profile for key bindings, modifier buttons, mouse buttons,
+  vehicle keys and (at activation) the mouse parameters; the file is hot-reloaded when edited
+- Built-in layout and `bindings/ps5-default.json` share one table (`binding_builtin_keys`)
+
 ### Planned
 - In-game overlay menu (after the local web UI)
 - Community binding hub: `bindings/index.json`, download + checksum cache

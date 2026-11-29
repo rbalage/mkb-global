@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include "app/state.h"
@@ -17,6 +18,7 @@
 } while (0)
 
 static const char *CFG = "/tmp/mkb-webui-test.ini";
+static const char *BDIR = "/tmp/mkb-bindings-test";
 
 static int request(uint16_t port, const char *method, const char *path,
                    const char *token, const char *body, char *out, size_t cap)
@@ -74,7 +76,8 @@ int main(void)
 
     CHECK(write_cfg("[mouse]\nsensitivity = 3.0\ncurve = 1.5\n[webui]\nallow_write = 1\n") == 0);
 
-    webui_ctx_t ctx = { .config_path = CFG, .allow_write = true };
+    mkdir(BDIR, 0777);
+    webui_ctx_t ctx = { .config_path = CFG, .bindings_dir = BDIR, .allow_write = true };
     int port = http_server_start("127.0.0.1", 0, "t0k", webui_handler, &ctx);
     CHECK(port > 0);
 
@@ -115,6 +118,42 @@ int main(void)
                   "{\"nope.key\":1}", buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 400") != NULL);
 
+    /* bindings: save, list, read, activate, delete */
+    const char *prof =
+        "{\"schema\":1,\"id\":\"web-test\",\"name\":\"Web test\","
+        "\"keys\":[{\"key\":\"space\",\"button\":\"cross\"}]}";
+    CHECK(request((uint16_t)port, "PUT", "/api/bindings/web-test", "t0k",
+                  prof, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+
+    CHECK(request((uint16_t)port, "GET", "/api/bindings", "t0k", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "\"web-test\"") != NULL);
+    CHECK(strstr(buf, "\"profiles\":[") != NULL);
+
+    CHECK(request((uint16_t)port, "GET", "/api/bindings/web-test", "t0k", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+    CHECK(strstr(buf, "\"id\":\"web-test\"") != NULL);
+
+    CHECK(request((uint16_t)port, "POST", "/api/bindings/web-test/activate", "t0k",
+                  NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "\"ok\":true") != NULL);
+
+    /* invalid profile and id mismatch are rejected */
+    CHECK(request((uint16_t)port, "PUT", "/api/bindings/web-test", "t0k",
+                  "{\"schema\":1,\"id\":\"web-test\",\"name\":\"x\","
+                  "\"keys\":[{\"key\":\"a\",\"button\":\"nope\"}]}", buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 400") != NULL);
+
+    CHECK(request((uint16_t)port, "PUT", "/api/bindings/other", "t0k",
+                  prof, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 400") != NULL);
+
+    CHECK(request((uint16_t)port, "DELETE", "/api/bindings/web-test", "t0k",
+                  NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "\"ok\":true") != NULL);
+    CHECK(request((uint16_t)port, "GET", "/api/bindings/web-test", "t0k", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 404") != NULL);
+
     /* token check */
     CHECK(request((uint16_t)port, "GET", "/api/state", "wrong", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 401") != NULL);
@@ -122,15 +161,19 @@ int main(void)
     http_server_stop();
 
     /* write-disabled server answers 403 */
-    webui_ctx_t ro = { .config_path = CFG, .allow_write = false };
+    webui_ctx_t ro = { .config_path = CFG, .bindings_dir = BDIR, .allow_write = false };
     port = http_server_start("127.0.0.1", 0, "t0k", webui_handler, &ro);
     CHECK(port > 0);
     CHECK(request((uint16_t)port, "PUT", "/api/config", "t0k",
                   "{\"mouse.sensitivity\":2}", buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 403") != NULL);
+    CHECK(request((uint16_t)port, "PUT", "/api/bindings/ro", "t0k",
+                  prof, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 403") != NULL);
     http_server_stop();
 
     unlink(CFG);
+    rmdir(BDIR);
     printf("test_webui: OK\n");
     return 0;
 }

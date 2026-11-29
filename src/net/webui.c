@@ -5,11 +5,13 @@
  */
 #include "webui.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "app/state.h"
+#include "config/bindings.h"
 #include "config/config.h"
 #include "net/json.h"
 
@@ -51,6 +53,15 @@ static const char k_index_html[] =
     ".help b{color:#9df6ff}"
     ".help code{background:#1d1440;border:1px solid #2a1f52;padding:1px 5px;border-radius:5px;"
     "font-size:12px;color:#ffd7f2}"
+    ".prow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;"
+    "border-top:1px solid #2a1f52;font-size:13px}"
+    ".prow:first-child{border-top:0}"
+    ".pbtns{display:flex;gap:6px}"
+    ".pbtns button{padding:5px 9px;font-size:12px;background:#1d1440;color:#c9d4ee;"
+    "border:1px solid #3a2a66}"
+    ".pbtns button.on{background:#ff5ad022;border-color:#ff5ad0;color:#ffd7f2}"
+    "textarea{width:100%;box-sizing:border-box;background:#0d0820;color:#c9d4ee;"
+    "border:1px solid #2a1f52;border-radius:8px;font:12px/1.4 ui-monospace,monospace;padding:8px}"
     "</style></head><body><main>"
     "<h1>mkb<span>·</span>global</h1>"
     "<p class=\"sub\">Mouse + keyboard for PS5</p>"
@@ -91,6 +102,13 @@ static const char k_index_html[] =
     "<span class=\"val\" id=\"v_gain\">–</span></span></div>"
     "<div class=\"row\"><span class=\"k\"><button id=\"save\" disabled>Save</button></span>"
     "<span id=\"savestate\" class=\"k\"></span></div></div>"
+    "<div class=\"card\"><h2>Profiles</h2>"
+    "<div id=\"profiles\" class=\"k\">–</div>"
+    "<div class=\"row\"><span class=\"k\">Import or edit JSON</span></div>"
+    "<textarea id=\"profjson\" rows=\"8\" spellcheck=\"false\" "
+    "placeholder=\"{ &quot;schema&quot;: 1, &quot;id&quot;: ... }\"></textarea>"
+    "<div class=\"row\"><span><button id=\"psave\">Save profile</button></span>"
+    "<span id=\"pstate\" class=\"k\"></span></div></div>"
     "<div class=\"card help\"><h2>How to use</h2>"
     "<p><b>Start</b> — Payload Manager → <code>mkb-global</code> → Run. Turn off or unplug "
     "physical controllers: the console gives slot 1 to a real pad and games follow it.</p>"
@@ -141,7 +159,20 @@ static const char k_index_html[] =
     "el('savestate').textContent='saving…';"
     "try{const r=await fetch(q('/api/config'),{method:'PUT',headers:{'Content-Type':'application/json','X-Mkb-Token':T},body:JSON.stringify(body)});"
     "el('savestate').textContent=r.ok?'saved':'error '+r.status;}catch(e){el('savestate').textContent='error';}});"
-    "anim();poll();setInterval(poll,120);loadCfg();"
+    "const esc=s=>String(s==null?'':s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));"
+    "async function loadProfiles(){try{const j=await(await fetch(q('/api/bindings'))).json();const box=el('profiles');"
+    "if(!j.profiles||!j.profiles.length){box.innerHTML='<span class=\"k\">no profiles in '+esc(j.dir)+'</span>';return;}"
+    "box.innerHTML=j.profiles.map(p=>`<div class=\"prow\"><span>${esc(p.name||p.id)} <span class=\"k\">(${esc(p.id)}${p.title_id&&p.title_id!=='*'?' \\u00b7 '+esc(p.title_id):''})</span></span><span class=\"pbtns\"><button data-a=\"on\" data-id=\"${esc(p.id)}\"${p.id===j.active?' class=\"on\"':''}>${p.id===j.active?'active':'use'}</button><button data-a=\"edit\" data-id=\"${esc(p.id)}\">edit</button><button data-a=\"del\" data-id=\"${esc(p.id)}\">del</button></span></div>`).join('');"
+    "}catch(e){el('profiles').textContent='disconnected';}}"
+    "el('profiles').addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const id=b.dataset.id,act=b.dataset.a;"
+    "if(act==='on'){await fetch(q('/api/bindings/'+encodeURIComponent(id)+'/activate'),{method:'POST',headers:{'X-Mkb-Token':T}});}"
+    "if(act==='edit'){const r=await fetch(q('/api/bindings/'+encodeURIComponent(id)));el('profjson').value=await r.text();el('pstate').textContent='editing '+id;}"
+    "if(act==='del'){if(!confirm('Delete '+id+'?'))return;await fetch(q('/api/bindings/'+encodeURIComponent(id)),{method:'DELETE',headers:{'X-Mkb-Token':T}});}"
+    "loadProfiles();});"
+    "el('psave').addEventListener('click',async()=>{let prof;try{prof=JSON.parse(el('profjson').value);}catch(e){el('pstate').textContent='invalid JSON';return;}if(!prof.id){el('pstate').textContent='missing id';return;}"
+    "const r=await fetch(q('/api/bindings/'+encodeURIComponent(prof.id)),{method:'PUT',headers:{'Content-Type':'application/json','X-Mkb-Token':T},body:JSON.stringify(prof,null,2)});"
+    "el('pstate').textContent=r.ok?'saved':'error '+r.status+': '+(await r.text()).slice(0,80);loadProfiles();});"
+    "anim();poll();setInterval(poll,120);loadCfg();loadProfiles();"
     "</script></body></html>";
 
 /* ---- configuration specs ------------------------------------------------ */
@@ -349,6 +380,184 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
     json_ok(res, out, len > 0 ? (size_t)len : 0);
 }
 
+
+/* ---- bindings API ------------------------------------------------------- */
+
+static size_t appf(char *buf, size_t cap, size_t o, const char *fmt, ...)
+{
+    if (o >= cap) return cap;
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf + o, cap - o, fmt, ap);
+    va_end(ap);
+    if (n < 0) return o;
+    size_t next = o + (size_t)n;
+    return next < cap ? next : cap;
+}
+
+static size_t app_esc(char *buf, size_t cap, size_t o, const char *s)
+{
+    if (!s) s = "";
+    for (; *s && o + 7 < cap; s++) {
+        unsigned char c = (unsigned char)*s;
+        if (c == '"' || c == '\\') {
+            buf[o++] = '\\';
+            buf[o++] = (char)c;
+        } else if (c < 0x20) {
+            o = appf(buf, cap, o, "\\u%04x", c);
+        } else {
+            buf[o++] = (char)c;
+        }
+    }
+    return o;
+}
+
+static const char *bindings_dir_of(const webui_ctx_t *ctx)
+{
+    if (ctx && ctx->bindings_dir && ctx->bindings_dir[0]) return ctx->bindings_dir;
+    return "/data/mkb/bindings";
+}
+
+/* "/api/bindings/<id>" or ".../<id>/activate" → id (+ flag). */
+static int bindings_id_from_path(const char *path, char *id, size_t n, bool *activate)
+{
+    static const char prefix[] = "/api/bindings/";
+    size_t plen = sizeof(prefix) - 1;
+    if (strncmp(path, prefix, plen) != 0) return 0;
+
+    const char *rest = path + plen;
+    size_t len = strlen(rest);
+    *activate = false;
+    static const char act[] = "/activate";
+    size_t alen = sizeof(act) - 1;
+    if (len > alen && !strcmp(rest + len - alen, act)) {
+        *activate = true;
+        len -= alen;
+    }
+    if (len == 0 || len >= n) return 0;
+    for (size_t i = 0; i < len; i++)
+        if (rest[i] == '/') return 0;
+    memcpy(id, rest, len);
+    id[len] = '\0';
+    return 1;
+}
+
+static void handle_bindings_list(const webui_ctx_t *ctx, http_response_t *res)
+{
+    static char buf[6144];
+    binding_meta_t list[BINDING_META_MAX];
+    int n = binding_list(bindings_dir_of(ctx), list, BINDING_META_MAX);
+
+    const char *active = "";
+    cfg_t file;
+    if (ctx && ctx->config_path && cfg_load(&file, ctx->config_path) == 0)
+        active = cfg_str(&file, "bindings", "active", "");
+
+    size_t o = 0;
+    o = appf(buf, sizeof(buf), o, "{\"active\":\"");
+    o = app_esc(buf, sizeof(buf), o, active);
+    o = appf(buf, sizeof(buf), o, "\",\"dir\":\"");
+    o = app_esc(buf, sizeof(buf), o, bindings_dir_of(ctx));
+    o = appf(buf, sizeof(buf), o, "\",\"profiles\":[");
+    for (int i = 0; i < n && o + 200 < sizeof(buf); i++) {
+        o = appf(buf, sizeof(buf), o, "%s{\"id\":\"", i ? "," : "");
+        o = app_esc(buf, sizeof(buf), o, list[i].id);
+        o = appf(buf, sizeof(buf), o, "\",\"name\":\"");
+        o = app_esc(buf, sizeof(buf), o, list[i].name);
+        o = appf(buf, sizeof(buf), o, "\",\"title_id\":\"");
+        o = app_esc(buf, sizeof(buf), o, list[i].title_id);
+        o = appf(buf, sizeof(buf), o, "\",\"size\":%u}", list[i].size);
+    }
+    o = appf(buf, sizeof(buf), o, "]}");
+    if (o >= sizeof(buf)) o = sizeof(buf) - 1;
+    json_ok(res, buf, o);
+}
+
+static void handle_binding_get(const webui_ctx_t *ctx, const char *id, http_response_t *res)
+{
+    static char buf[8192];
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s.json", bindings_dir_of(ctx), id);
+
+    FILE *fp = fopen(path, "rb");
+    if (!fp) { json_error(res, 404, "profile not found"); return; }
+    size_t n = fread(buf, 1, sizeof(buf) - 1, fp);
+    fclose(fp);
+    buf[n] = '\0';
+
+    res->status = 200;
+    res->content_type = "application/json";
+    res->body = buf;
+    res->body_len = n;
+}
+
+static void handle_binding_put(const webui_ctx_t *ctx, const http_request_t *req,
+                               const char *id, http_response_t *res)
+{
+    if (!ctx || !ctx->allow_write) { json_error(res, 403, "write disabled"); return; }
+    if (!req->body || req->body_len == 0) { json_error(res, 400, "empty body"); return; }
+
+    static char body[HTTP_MAX_REQUEST];
+    size_t blen = req->body_len < sizeof(body) - 1 ? req->body_len : sizeof(body) - 1;
+    memcpy(body, req->body, blen);
+    body[blen] = '\0';
+
+    binding_t b;
+    char err[160];
+    if (binding_parse(body, &b, err, sizeof(err)) != 0) {
+        char msg[192];
+        snprintf(msg, sizeof(msg), "invalid profile: %s", err);
+        json_error(res, 400, msg);
+        return;
+    }
+    if (strcmp(b.id, id) != 0) { json_error(res, 400, "id does not match the path"); return; }
+
+    if (binding_save(bindings_dir_of(ctx), &b, body, err, sizeof(err)) != 0) {
+        json_error(res, 500, err);
+        return;
+    }
+
+    static char out[256];
+    int len = snprintf(out, sizeof(out), "{\"ok\":true,\"id\":\"%s\"}", b.id);
+    json_ok(res, out, len > 0 ? (size_t)len : 0);
+}
+
+static void handle_binding_delete(const webui_ctx_t *ctx, const char *id, http_response_t *res)
+{
+    if (!ctx || !ctx->allow_write) { json_error(res, 403, "write disabled"); return; }
+    if (binding_remove(bindings_dir_of(ctx), id) != 0) {
+        json_error(res, 404, "profile not found");
+        return;
+    }
+    static const char out[] = "{\"ok\":true}";
+    json_ok(res, out, sizeof(out) - 1);
+}
+
+static void handle_binding_activate(const webui_ctx_t *ctx, const char *id,
+                                    http_response_t *res)
+{
+    if (!ctx || !ctx->allow_write) { json_error(res, 403, "write disabled"); return; }
+    if (!ctx->config_path) { json_error(res, 500, "no config"); return; }
+
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s.json", bindings_dir_of(ctx), id);
+    binding_t b;
+    char err[160];
+    if (binding_load_file(path, &b, err, sizeof(err)) != 0) {
+        json_error(res, 404, "profile not found or invalid");
+        return;
+    }
+
+    cfg_t file;
+    if (cfg_load(&file, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
+    if (cfg_set(&file, "bindings", "active", id) != 0) { json_error(res, 500, "config full"); return; }
+    if (cfg_save(&file, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
+
+    static char out[256];
+    int len = snprintf(out, sizeof(out), "{\"ok\":true,\"active\":\"%s\"}", id);
+    json_ok(res, out, len > 0 ? (size_t)len : 0);
+}
+
 void webui_handler(const http_request_t *req, http_response_t *res, void *ctx)
 {
     const webui_ctx_t *wctx = ctx;
@@ -374,6 +583,24 @@ void webui_handler(const http_request_t *req, http_response_t *res, void *ctx)
     }
     if (!strcmp(req->method, "PUT") && !strcmp(req->path, "/api/config")) {
         handle_config_put(wctx, req, res);
+        return;
+    }
+    if (!strcmp(req->path, "/api/bindings") && !strcmp(req->method, "GET")) {
+        handle_bindings_list(wctx, res);
+        return;
+    }
+    if (strncmp(req->path, "/api/bindings/", 14) == 0) {
+        char id[BINDING_ID_MAX];
+        bool activate = false;
+        if (!bindings_id_from_path(req->path, id, sizeof(id), &activate)) {
+            json_error(res, 400, "bad profile id");
+            return;
+        }
+        if (activate && !strcmp(req->method, "POST")) handle_binding_activate(wctx, id, res);
+        else if (!activate && !strcmp(req->method, "GET")) handle_binding_get(wctx, id, res);
+        else if (!activate && !strcmp(req->method, "PUT")) handle_binding_put(wctx, req, id, res);
+        else if (!activate && !strcmp(req->method, "DELETE")) handle_binding_delete(wctx, id, res);
+        else json_error(res, 405, "method not allowed");
         return;
     }
 

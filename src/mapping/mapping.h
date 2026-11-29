@@ -92,6 +92,12 @@ void mouse_hold_nudge(mouse_hold_t *h, const mouse_hold_cfg_t *hc,
 uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
                          const key_bind_t *binds, size_t count);
 
+/* Same, with profile-defined modifier buttons (0 = ignore that modifier). */
+uint32_t mapping_buttons_ex(const uint8_t keys[6], uint8_t modifiers,
+                            const key_bind_t *binds, size_t count,
+                            uint32_t mod_shift, uint32_t mod_ctrl,
+                            uint32_t mod_alt);
+
 /* Maps HID modifier bitmask (0x02 shift, 0x11 ctrl, 0x44 alt) to buttons. */
 uint32_t mapping_modifiers(uint8_t modifiers);
 

@@ -26,12 +26,14 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/stat.h>
 
 #include "app/gta6.h"
 #include "app/state.h"
 #include "common/log.h"
 #include "common/pad.h"
 #include "config/apply.h"
+#include "config/bindings.h"
 #include "config/config.h"
 #include "input/hid.h"
 #include "input/usb.h"
@@ -295,21 +297,33 @@ static void on_signal(int sig)
     g_stop = 1;
 }
 
-static const key_bind_t k_default_binds[] = {
-    { 0x2C, PAD_BUTTON_CROSS },     /* space   */
-    { 0x08, PAD_BUTTON_SQUARE },    /* e       */
-    { 0x09, PAD_BUTTON_TRIANGLE },  /* f       */
-    { 0x06, PAD_BUTTON_R1 },        /* c       */
-    { 0x28, PAD_BUTTON_CREATE },    /* enter   */
-    { 0x29, PAD_BUTTON_OPTIONS },   /* escape  */
-    { 0x2B, PAD_BUTTON_TOUCHPAD },  /* tab     */
-    { 0x10, PAD_BUTTON_PS },        /* m       */
-    { 0x52, PAD_BUTTON_UP },        /* up      */
-    { 0x51, PAD_BUTTON_DOWN },      /* down    */
-    { 0x50, PAD_BUTTON_LEFT },      /* left    */
-    { 0x4F, PAD_BUTTON_RIGHT },     /* right   */
-    { 0x0A, PAD_BUTTON_R3 },        /* g       */
-};
+static void binding_mouse_apply(mouse_cfg_t *cfg, const binding_t *b)
+{
+    if (!b->has_mouse) return;
+    cfg->sensitivity     = b->mouse.sensitivity;
+    cfg->ads_multiplier  = b->mouse.ads_multiplier;
+    cfg->curve           = b->mouse.curve;
+    cfg->deadzone_counts = b->mouse.deadzone_counts;
+    cfg->max_step        = b->mouse.max_step;
+    cfg->y_ratio         = b->mouse.y_ratio;
+    cfg->smoothing       = b->mouse.smoothing;
+    cfg->invert_y        = b->mouse.invert_y;
+}
+
+/* left/right/middle mouse buttons → pad buttons + analog triggers */
+static uint32_t binding_mouse_buttons(const binding_t *b, uint8_t pressed,
+                                      uint8_t *l2, uint8_t *r2)
+{
+    uint32_t bits = 0;
+    *l2 = *r2 = 0;
+    for (int i = 0; i < 3; i++) {
+        if (!(pressed & (1u << i))) continue;
+        bits |= b->mb[i].pad;
+        if (b->mb[i].pad & PAD_BUTTON_R2) *r2 = b->mb[i].analog;
+        if (b->mb[i].pad & PAD_BUTTON_L2) *l2 = b->mb[i].analog;
+    }
+    return bits;
+}
 
 static bool key_down(const uint8_t keys[6], uint8_t usage)
 {
@@ -398,6 +412,37 @@ static int mode_run(const char *config_path, const char *secs_arg)
     if (have_cfg) apply_mouse_profile(&cfg, &file, NULL);
     else apply_mouse_profile(&cfg, NULL, NULL);
 
+    /* ---- active binding profile (data, never code) ---------------------- */
+    static char bindings_dir[160];
+    snprintf(bindings_dir, sizeof(bindings_dir), "%s",
+             have_cfg ? cfg_str(&file, "bindings", "dir", "/data/mkb/bindings")
+                      : "/data/mkb/bindings");
+
+    binding_t bind;
+    binding_defaults(&bind);
+    char active_id[64] = "";
+    time_t bind_mtime = 0;
+    if (have_cfg) {
+        snprintf(active_id, sizeof(active_id), "%s",
+                 cfg_str(&file, "bindings", "active", ""));
+    }
+    if (active_id[0]) {
+        char bp[512];
+        snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, active_id);
+        char berr[160];
+        if (binding_load_file(bp, &bind, berr, sizeof(berr)) == 0) {
+            binding_mouse_apply(&cfg, &bind);
+            struct stat st;
+            if (stat(bp, &st) == 0) bind_mtime = st.st_mtime;
+            log_info("bindings: active '%s' (%zu keys, %s)", bind.id, bind.key_count, bind.name);
+        } else {
+            log_warn("bindings: '%s' unusable (%s), using the built-in layout", active_id, berr);
+            snprintf(active_id, sizeof(active_id), "%s", "");
+        }
+    } else {
+        log_info("bindings: built-in layout");
+    }
+
     usb_dev_t devs[USB_MAX_DEVICES];
     static usb_dev_t kbd_dev, ms_dev;   /* owned copies of the opened devices */
     usb_dev_t *kbd = NULL, *ms = NULL;
@@ -435,6 +480,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
     static webui_ctx_t wctx;
     wctx.config_path = config_path;
+    wctx.bindings_dir = bindings_dir;
     wctx.allow_write = have_cfg ? cfg_bool(&file, "webui", "allow_write", false) : false;
 
     bool web_on = have_cfg ? cfg_bool(&file, "webui", "enabled", true) : true;
@@ -671,14 +717,11 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (analog_active) {
                 /* Mini-game: the mouse holds an absolute stick position.
                  * Buttons keep their on-foot meaning so trigger/aim still work. */
-                buttons = mapping_buttons(kst.keys, kst.modifiers,
-                                          k_default_binds,
-                                          sizeof(k_default_binds) / sizeof(k_default_binds[0]));
+                buttons = mapping_buttons_ex(kst.keys, kst.modifiers, bind.keys, bind.key_count,
+                                          bind.mod_shift, bind.mod_ctrl, bind.mod_alt);
 
                 ads = (mouse_buttons & 0x02) != 0;
-                if (mouse_buttons & 0x01) { buttons |= PAD_BUTTON_R2; in.r2 = 255; } else in.r2 = 0;
-                if (ads)                  { buttons |= PAD_BUTTON_L2; in.l2 = 255; } else in.l2 = 0;
-                if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }
+                buttons |= binding_mouse_buttons(&bind, mouse_buttons, &in.l2, &in.r2);
 
                 mouse_step_hold(&acc, &cfg, &hcfg, (float)FRAME_MS, true,
                                 &hold, &in.right_x, &in.right_y);
@@ -736,19 +779,18 @@ static int mode_run(const char *config_path, const char *secs_arg)
             } else if (vehicle_mode) {
                 /* Drive: W = throttle (R2), S = brake (L2), A/D = steering.
                  * Aim/fire moves to L1/R1 like GTA's drive-by controls. */
-                buttons = mapping_buttons(kst.keys, kst.modifiers,
-                                          k_default_binds,
-                                          sizeof(k_default_binds) / sizeof(k_default_binds[0]));
+                buttons = mapping_buttons_ex(kst.keys, kst.modifiers, bind.keys, bind.key_count,
+                                          bind.mod_shift, bind.mod_ctrl, bind.mod_alt);
 
-                bool throttle = key_down(kst.keys, 0x1A); /* W */
-                bool brake    = key_down(kst.keys, 0x16); /* S */
+                bool throttle = key_down(kst.keys, bind.vehicle.throttle);
+                bool brake    = key_down(kst.keys, bind.vehicle.brake);
                 in.r2 = throttle ? 255 : 0;
                 in.l2 = brake ? 255 : 0;
                 if (throttle) buttons |= PAD_BUTTON_R2;
                 if (brake)    buttons |= PAD_BUTTON_L2;
 
-                int left = key_down(kst.keys, 0x04);  /* A */
-                int right = key_down(kst.keys, 0x07); /* D */
+                int left = key_down(kst.keys, bind.vehicle.steer_left);
+                int right = key_down(kst.keys, bind.vehicle.steer_right);
                 in.left_x = (uint8_t)(128 + (right - left) * 100);
                 in.left_y = 128;
 
@@ -760,14 +802,11 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
                 mouse_step_velocity(&acc, &cfg, false, (float)FRAME_MS, &msmooth, &in.right_x, &in.right_y);
             } else {
-                buttons = mapping_buttons(kst.keys, kst.modifiers,
-                                          k_default_binds,
-                                          sizeof(k_default_binds) / sizeof(k_default_binds[0]));
+                buttons = mapping_buttons_ex(kst.keys, kst.modifiers, bind.keys, bind.key_count,
+                                          bind.mod_shift, bind.mod_ctrl, bind.mod_alt);
 
                 ads = (mouse_buttons & 0x02) != 0;
-                if (mouse_buttons & 0x01) { buttons |= PAD_BUTTON_R2; in.r2 = 255; } else in.r2 = 0;
-                if (ads)                  { buttons |= PAD_BUTTON_L2; in.l2 = 255; } else in.l2 = 0;
-                if (mouse_buttons & 0x04) { buttons |= PAD_BUTTON_L1; }  /* middle click */
+                buttons |= binding_mouse_buttons(&bind, mouse_buttons, &in.l2, &in.r2);
 
                 mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
                 mouse_step_velocity(&acc, &cfg, ads, (float)FRAME_MS, &msmooth, &in.right_x, &in.right_y);
@@ -840,8 +879,54 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 }
             }
 
+            /* the active profile file may be edited directly (API or FTP) */
+            if (active_id[0]) {
+                char bp[512];
+                snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, active_id);
+                struct stat st;
+                if (stat(bp, &st) == 0 && st.st_mtime != bind_mtime) {
+                    binding_t nb;
+                    char berr[160];
+                    if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
+                        bind = nb;
+                        bind_mtime = st.st_mtime;
+                        log_info("bindings: reloaded '%s' (%zu keys)", bind.id, bind.key_count);
+                    } else {
+                        log_warn("bindings: reload failed (%s)", berr);
+                    }
+                }
+            }
+
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
+
+                char want_id[64];
+                snprintf(want_id, sizeof(want_id), "%s",
+                         cfg_str(&file, "bindings", "active", ""));
+                if (strcmp(want_id, active_id) != 0) {
+                    snprintf(active_id, sizeof(active_id), "%s", want_id);
+                    if (active_id[0]) {
+                        char bp[512];
+                        snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, active_id);
+                        binding_t nb;
+                        char berr[160];
+                        if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
+                            bind = nb;
+                            binding_mouse_apply(&cfg, &bind);
+                            struct stat st;
+                            bind_mtime = (stat(bp, &st) == 0) ? st.st_mtime : 0;
+                            log_info("bindings: switched to '%s' (%zu keys)", bind.id, bind.key_count);
+                        } else {
+                            log_warn("bindings: '%s' unusable (%s), keeping '%s'",
+                                     active_id, berr, bind.id);
+                            snprintf(active_id, sizeof(active_id), "%s", "");
+                        }
+                    } else {
+                        binding_defaults(&bind);
+                        bind_mtime = 0;
+                        log_info("bindings: back to the built-in layout");
+                    }
+                }
 
                 hcfg.gain      = cfg_float(&file, "analog", "gain", hcfg.gain);
                 hcfg.max_units = cfg_float(&file, "analog", "max", hcfg.max_units);

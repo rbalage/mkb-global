@@ -16,7 +16,7 @@ ifeq ($(SAN),1)
   LDFLAGS += -fsanitize=address,undefined
 endif
 
-TESTS := test_mapping test_hid test_hid_desc test_config test_profile test_guards test_robust test_http test_webui test_json
+TESTS := test_mapping test_hid test_hid_desc test_config test_profile test_guards test_robust test_http test_webui test_json test_json_tree test_bindings
 
 all: $(TESTS)
 
@@ -44,10 +44,16 @@ test_robust: test_robust.c ../../src/input/hid.c ../../src/config/config.c
 test_http: test_http.c ../../src/net/http.c
 	$(CC) $(CFLAGS) -pthread -o $@ $^ $(LDFLAGS) -pthread
 
-test_webui: test_webui.c ../../src/net/http.c ../../src/net/webui.c ../../src/app/state.c ../../src/net/json.c ../../src/config/config.c
+test_webui: test_webui.c ../../src/net/http.c ../../src/net/webui.c ../../src/app/state.c ../../src/net/json.c ../../src/config/config.c ../../src/config/bindings.c ../../src/common/json_tree.c ../../src/mapping/mapping.c
 	$(CC) $(CFLAGS) -pthread -o $@ $^ $(LDFLAGS) -pthread
 
 test_json: test_json.c ../../src/net/json.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_json_tree: test_json_tree.c ../../src/common/json_tree.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_bindings: test_bindings.c ../../src/config/bindings.c ../../src/common/json_tree.c ../../src/mapping/mapping.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test: $(TESTS)

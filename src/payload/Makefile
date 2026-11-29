@@ -16,9 +16,11 @@ ROOT := ..
 SRC  := main.c \
         $(ROOT)/app/gta6.c \
         $(ROOT)/app/state.c \
+        $(ROOT)/common/json_tree.c \
         $(ROOT)/common/log.c \
         $(ROOT)/config/config.c \
         $(ROOT)/config/apply.c \
+        $(ROOT)/config/bindings.c \
         $(ROOT)/mapping/mapping.c \
         $(ROOT)/input/hid.c \
         $(ROOT)/input/hid_desc.c \

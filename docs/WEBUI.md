@@ -29,8 +29,11 @@ same endpoints and JSON model.
 | GET | `/api/state` | live pad snapshot + counters (poll 5–10 Hz) |
 | GET | `/api/config` | effective configuration (secrets redacted) |
 | PUT | `/api/config` | patch configuration keys (write mode) |
-| GET | `/api/bindings` | list profile ids with metadata |
-| PUT | `/api/bindings/<id>` | save a profile (validated) |
+| GET | `/api/bindings` | list profiles (id, name, title id, size) + active id |
+| GET | `/api/bindings/<id>` | raw profile JSON |
+| PUT | `/api/bindings/<id>` | validate and save a profile (id must match) |
+| DELETE | `/api/bindings/<id>` | remove a profile |
+| POST | `/api/bindings/<id>/activate` | set `[bindings] active` and hot-apply |
 
 ### `GET /api/state`
 
@@ -58,8 +61,12 @@ a list of accepted keys.
 ### `PUT /api/bindings/<id>`
 
 Body: a profile valid against `bindings/schema.json`. Written to
-`/data/mkb/bindings/<id>.json` atomically (temp file + rename). Invalid JSON or unknown buttons →
-400 with the field path.
+`/data/mkb/bindings/<id>.json` atomically (temp file + rename). Invalid JSON, unknown buttons,
+unknown fields or an id that does not match the path → 400 with the field path.
+
+The input loop re-reads the active profile when the file's mtime changes, and switches when
+`[bindings] active` changes. Activation also applies the profile's `mouse` block; afterwards the
+dashboard sliders win until the profile is activated again.
 
 ## Startup notification
 

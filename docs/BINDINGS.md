@@ -5,10 +5,16 @@
 
 ## 1. Today (implemented)
 
-- `config.ini` under `/data/mkb/` with `[mouse]`, `[usb]`, `[safety]` sections
+- `config.ini` under `/data/mkb/` with `[mouse]`, `[usb]`, `[safety]`, `[analog]`, `[bindings]`
+  sections
 - per-title overrides via `[profile:<TITLE_ID>]`
 - hot reload within one second, no restart
-- fixed default key table in firmware (`space`=Cross, `e`=Square, `f`=Triangle, `c`=R1,
+- **JSON binding profiles**: `/data/mkb/bindings/<id>.json`, validated against
+  `bindings/schema.json`, loaded by the input loop. `[bindings] active = <id>` selects one;
+  empty means the built-in layout. Edits to the active file are picked up within a second.
+- The dashboard lists profiles and can activate, edit, delete and import them
+  (`GET/PUT/DELETE /api/bindings/<id>`, `POST /api/bindings/<id>/activate`)
+- Built-in default key table (`space`=Cross, `e`=Square, `f`=Triangle, `c`=R1,
   arrows = d-pad, `g`=R3, `shift`=L3, `ctrl`=Circle, `tab`=Touchpad, `esc`=Options)
 
 ## 2. Profile format (implemented as a spec)
@@ -27,12 +33,13 @@ See `bindings/schema.json` and `bindings/ps5-default.json`. A profile is pure da
 }
 ```
 
-Resolution order when a game starts (planned):
+Resolution order when a game starts:
 
 ```
 bundled defaults
-  → /data/mkb/bindings/<title_id>.json      (local override)
-  → downloaded community profile (cached)
+  → [bindings] active = <id>                (implemented; dashboard/API)
+  → /data/mkb/bindings/<title_id>.json      (planned, v0.4)
+  → downloaded community profile (cached)   (planned, v0.4)
   → /data/mkb/config.ini [profile:<title_id>] (legacy, still honoured)
 ```
 

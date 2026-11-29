@@ -85,10 +85,18 @@ When the web server is up the payload sends a system notification with the dashb
 token, and repeats it after 4 s (~8 s visible). The LAN address comes from a connected UDP
 socket; the same text is logged.
 
+## Bindings (in progress)
+
+JSON profiles are live: `/data/mkb/bindings/<id>.json`, schema-1 validation, a nested JSON
+parser (`common/json_tree.c`), an atomic file store, `GET/PUT/DELETE /api/bindings/<id>` and
+`POST /api/bindings/<id>/activate`, plus a dashboard Profiles card (list / use / edit / delete /
+import). The input loop reads keys, modifiers, mouse buttons and vehicle keys from the active
+profile, and hot-reloads it when the file or `[bindings] active` changes. Remaining: key capture,
+title-based auto-selection (`<title_id>.json`), and the community hub.
+
 ## Next step
 
-v0.3 W3/W4: `/api/bindings` (list/save JSON profiles, schema validation), key capture and the
-full editor page; then v0.4 community hub.
+v0.3 W4: key capture in the dashboard; then v0.4: title-based profiles and the community hub.
 
 ## Decisions
 

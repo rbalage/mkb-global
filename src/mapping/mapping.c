@@ -148,10 +148,15 @@ bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y)
     return true;
 }
 
-uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
-                         const key_bind_t *binds, size_t count)
+uint32_t mapping_buttons_ex(const uint8_t keys[6], uint8_t modifiers,
+                            const key_bind_t *binds, size_t count,
+                            uint32_t mod_shift, uint32_t mod_ctrl,
+                            uint32_t mod_alt)
 {
-    uint32_t buttons = mapping_modifiers(modifiers);
+    uint32_t buttons = 0;
+    if (modifiers & 0x22) buttons |= mod_shift;
+    if (modifiers & 0x11) buttons |= mod_ctrl;
+    if (modifiers & 0x44) buttons |= mod_alt;
 
     for (size_t k = 0; k < 6; k++) {
         if (keys[k] == 0) continue;
@@ -163,6 +168,13 @@ uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
         }
     }
     return buttons;
+}
+
+uint32_t mapping_buttons(const uint8_t keys[6], uint8_t modifiers,
+                         const key_bind_t *binds, size_t count)
+{
+    return mapping_buttons_ex(keys, modifiers, binds, count,
+                              PAD_BUTTON_L3, PAD_BUTTON_CIRCLE, 0);
 }
 
 

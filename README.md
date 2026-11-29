@@ -49,7 +49,8 @@ interface exists.
 | Community binding hub + download | 🧭 planned |
 | Local web dashboard (live pad, stats, how-to, token auth) | ✅ |
 | Configuration editing in the UI (aim + analog gain, hot reload) | ✅ v0.3 W2 |
-| Binding editor in the UI | 🧭 v0.3 W3/W4 |
+| Binding profiles: JSON store, `GET/PUT/DELETE /api/bindings`, activate, import/edit in the UI | ✅ |
+| Key capture in the UI | 🧭 v0.3 W4 |
 | Automatic profile switch by title id | 🧭 planned |
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
