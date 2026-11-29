@@ -51,7 +51,7 @@ static const char k_index_html[] =
     "<p class=\"sub\">Mouse + keyboard for PS5</p>"
     "<div class=\"card\"><div class=\"row\"><span class=\"k\">Mode</span><span id=\"mode\" class=\"badge\">–</span></div>"
     "<div class=\"row\"><span class=\"k\">Frames</span><span id=\"frames\">–</span></div>"
-    "<div class=\"row\"><span class=\"k\">Rate</span><span id=\"fps\">–</span></div>"
+    "<div class=\"row\"><span class=\"k\">Pad rate</span><span id=\"fps\">–</span></div>"
     "<div class=\"row\"><span class=\"k\">Reports</span><span id=\"reports\">–</span></div>"
     "<div class=\"row\"><span class=\"k\">Failed injections</span><span id=\"fails\">–</span></div></div>"
     "<div class=\"card\"><div class=\"pad\">"

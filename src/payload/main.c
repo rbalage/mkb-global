@@ -296,25 +296,27 @@ static int mode_run(const char *config_path, const char *secs_arg)
     else apply_mouse_profile(&cfg, NULL, NULL);
 
     usb_dev_t devs[USB_MAX_DEVICES];
+    usb_dev_t kbd_dev, ms_dev;   /* owned copies of the opened devices */
     usb_dev_t *kbd = NULL, *ms = NULL;
 
-    /* After a previous run the dongles may re-enumerate; retry a few times. */
-    for (int attempt = 0; attempt < 3 && !kbd && !ms; attempt++) {
+    /* After a previous run the dongles may re-enumerate; retry each one. */
+    for (int attempt = 0; attempt < 3 && (!kbd || !ms); attempt++) {
         int n = usb_scan(devs, USB_MAX_DEVICES);
         if (n < 0) { log_err("usb_scan failed: %d", n); return 1; }
 
-        for (int i = 0; i < n; i++) {
+        for (int i = 0; i < n && (!kbd || !ms); i++) {
             if (!kbd && kbspec && usb_vidpid_matches(kbspec, devs[i].vid, devs[i].pid)) {
-                if (usb_open(&devs[i]) == 0) kbd = &devs[i];
+                if (usb_open(&devs[i]) == 0) { kbd_dev = devs[i]; kbd = &kbd_dev; }
                 continue;
             }
             if (!ms && mspec && usb_vidpid_matches(mspec, devs[i].vid, devs[i].pid)) {
-                if (usb_open(&devs[i]) == 0) ms = &devs[i];
+                if (usb_open(&devs[i]) == 0) { ms_dev = devs[i]; ms = &ms_dev; }
             }
         }
 
-        if (!kbd && !ms && attempt < 2) {
-            log_warn("run: no device opened yet, retrying in 500 ms");
+        if ((!kbd || !ms) && attempt < 2) {
+            log_warn("run: still missing a device (keyboard=%s mouse=%s), retrying in 500 ms",
+                     kbd ? "yes" : "no", ms ? "yes" : "no");
             sleep_ms(500);
         }
     }
@@ -323,6 +325,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
         log_err("run: no allow-listed device found — replug the dongles and retry");
         return 1;
     }
+    if (!kbd) log_warn("run: keyboard not found, continuing with the mouse only");
+    if (!ms)  log_warn("run: mouse not found, continuing with the keyboard only");
 
     state_init();
     state_set_devices(kbd != NULL, ms != NULL, kbd ? kbd->name : "", ms ? ms->name : "");
@@ -362,8 +366,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
 
-    log_info("run: keyboard=%s mouse=%s, up to %u s (ctrl-c to stop)",
-             kbd ? "yes" : "no", ms ? "yes" : "no", max_seconds);
+    if (max_seconds)
+        log_info("run: keyboard=%s mouse=%s, %u s limit", kbd ? "yes" : "no", ms ? "yes" : "no", max_seconds);
+    else
+        log_info("run: keyboard=%s mouse=%s, until stopped", kbd ? "yes" : "no", ms ? "yes" : "no");
 
     hid_kbd_state_t kst;
     memset(&kst, 0, sizeof(kst));
