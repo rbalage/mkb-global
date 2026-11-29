@@ -1,77 +1,80 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t">
-  <title id="t">mkb-global app icon</title>
+  <title id="t">mkb-global icon</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#120a2a"/>
-      <stop offset="0.55" stop-color="#1d0b38"/>
-      <stop offset="1" stop-color="#2a0a3f"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#0b0620"/>
+      <stop offset="1" stop-color="#1d0b38"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc35a"/>
+      <stop offset="0.55" stop-color="#ff5a7a"/>
+      <stop offset="1" stop-color="#a01a63"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a1850"/>
+      <stop offset="1" stop-color="#150c28"/>
     </linearGradient>
     <linearGradient id="neon" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#2af0ff"/>
       <stop offset="1" stop-color="#ff5ad0"/>
     </linearGradient>
-    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffb648"/>
-      <stop offset="1" stop-color="#ff4f7a"/>
-    </linearGradient>
-    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="8" result="b"/>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
       <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
-    <clipPath id="round"><rect x="0" y="0" width="512" height="512" rx="112"/></clipPath>
+    <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
   </defs>
 
   <g clip-path="url(#round)">
     <rect width="512" height="512" fill="url(#bg)"/>
 
-    <!-- sun -->
-    <circle cx="256" cy="330" r="150" fill="url(#sun)" opacity="0.85"/>
-    <g fill="#2a0a3f" opacity="0.5">
-      <rect x="120" y="300" width="272" height="6"/>
-      <rect x="120" y="320" width="272" height="9"/>
-      <rect x="120" y="344" width="272" height="12"/>
+    <!-- retro sun -->
+    <circle cx="256" cy="438" r="132" fill="url(#sun)" opacity="0.6"/>
+    <g fill="#0b0620" opacity="0.55">
+      <rect x="124" y="392" width="264" height="8"/>
+      <rect x="124" y="414" width="264" height="10"/>
+      <rect x="124" y="438" width="264" height="12"/>
+      <rect x="124" y="464" width="264" height="14"/>
     </g>
 
-    <!-- grid -->
-    <g stroke="#2af0ff" stroke-width="1.2" opacity="0.35" fill="none">
-      <path d="M0 400 H512"/><path d="M0 428 H512"/><path d="M0 462 H512"/>
-      <path d="M256 380 L-80 512"/><path d="M256 380 L60 512"/><path d="M256 380 L180 512"/>
-      <path d="M256 380 L332 512"/><path d="M256 380 L452 512"/><path d="M256 380 L592 512"/>
-    </g>
-
-    <!-- controller + mouse mark -->
-    <g fill="none" stroke="url(#neon)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)">
-      <!-- controller body -->
-      <path d="M128 196
-               C128 158 162 138 202 138
-               H268
-               C308 138 342 158 342 196
-               C342 236 328 268 306 286
-               C288 300 270 292 259 274
-               C248 256 238 250 224 250
-               C210 250 200 256 189 274
-               C178 292 160 300 142 286
-               C120 268 128 236 128 196 Z"/>
-      <!-- sticks -->
-      <circle cx="180" cy="212" r="20"/>
-      <circle cx="268" cy="212" r="20"/>
+    <!-- controller: solid, bold, readable at 64 px -->
+    <g transform="translate(250 214)">
+      <path d="M-146 -34
+               C-146 -78 -104 -98 -56 -98
+               H56
+               C104 -98 146 -78 146 -34
+               C146 16 128 54 100 72
+               C78 86 58 76 46 56
+               C34 36 22 30 0 30
+               C-22 30 -34 36 -46 56
+               C-58 76 -78 86 -100 72
+               C-128 54 -146 16 -146 -34 Z"
+            fill="url(#body)" fill-opacity="0.98" stroke="url(#neon)" stroke-width="12" stroke-linejoin="round" filter="url(#glow)"/>
       <!-- touchpad -->
-      <rect x="200" y="160" width="56" height="30" rx="7"/>
+      <rect x="-26" y="-78" width="52" height="26" rx="7" fill="#160e2a" stroke="url(#neon)" stroke-width="6" opacity="0.9"/>
+      <!-- sticks -->
+      <circle cx="-62" cy="20" r="21" fill="#241640" stroke="url(#neon)" stroke-width="8"/>
+      <circle cx="62" cy="20" r="21" fill="#241640" stroke="url(#neon)" stroke-width="8"/>
+      <!-- d-pad -->
+      <g fill="#2af0ff">
+        <rect x="-112" y="-40" width="14" height="42" rx="3"/>
+        <rect x="-126" y="-26" width="42" height="14" rx="3"/>
+      </g>
+      <!-- face buttons -->
+      <g fill="#ff5ad0">
+        <circle cx="92" cy="-40" r="7"/>
+        <circle cx="110" cy="-22" r="7"/>
+        <circle cx="92" cy="-4" r="7"/>
+        <circle cx="74" cy="-22" r="7"/>
+      </g>
     </g>
 
-    <!-- mouse accent -->
-    <g fill="none" stroke="#2af0ff" stroke-width="7" opacity="0.95">
-      <path d="M360 214 C360 196 372 186 386 186 C400 186 412 196 412 214 V258 C412 278 400 288 386 288 C372 288 360 278 360 258 Z"/>
-      <path d="M386 186 V212" stroke-width="4"/>
-    </g>
-
-    <!-- corner accents -->
-    <g stroke="#ff5ad0" stroke-width="3" opacity="0.7">
-      <path d="M56 96 V72 H80"/>
-      <path d="M456 416 V440 H432"/>
+    <!-- mouse pointer: the "mouse" half of the story -->
+    <g transform="translate(352 296) scale(0.88)">
+      <path d="M0 0 L0 92 L24 68 L40 104 L58 96 L42 60 L76 58 Z"
+            fill="#eafcff" stroke="#0b0620" stroke-width="6" stroke-linejoin="round" filter="url(#glow)"/>
     </g>
   </g>
 
-  <!-- frame -->
-  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="url(#neon)" stroke-width="6" opacity="0.9"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="url(#neon)" stroke-width="6" opacity="0.85"/>
 </svg>
