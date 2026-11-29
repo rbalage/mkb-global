@@ -51,6 +51,14 @@ interface exists.
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
 
+## See it in action
+
+[![Demo clip](docs/assets/demo-poster.jpg)](https://github.com/rbalage/mkb-global/releases/download/v0.2.0/mkb-global-demo.mp4)
+
+A short clip of aiming, driving and menu input with a mouse and keyboard, captured on firmware
+11.20. The video was re-encoded and stripped of all metadata (device, location, timestamps)
+before upload.
+
 ## How it works
 
 <p align="center">
