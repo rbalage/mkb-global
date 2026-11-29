@@ -1,0 +1,303 @@
+/*
+ * http.c — minimal HTTP/1.1 server (see http.h)
+ *
+ * License: GPL-3.0-or-later
+ */
+#include "http.h"
+
+#include <arpa/inet.h>
+#include <ctype.h>
+#include <errno.h>
+#include <netinet/in.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <unistd.h>
+
+static int  g_listen_fd = -1;
+static volatile int g_stop;
+static pthread_t g_thread;
+static http_handler_fn g_handler;
+static void *g_ctx;
+static char g_token[HTTP_MAX_TOKEN];
+
+static const char *status_text(int status)
+{
+    switch (status) {
+    case 200: return "OK";
+    case 400: return "Bad Request";
+    case 401: return "Unauthorized";
+    case 403: return "Forbidden";
+    case 404: return "Not Found";
+    case 405: return "Method Not Allowed";
+    case 413: return "Payload Too Large";
+    default:  return "Internal Server Error";
+    }
+}
+
+size_t http_json_escape(char *out, size_t cap, const char *in)
+{
+    size_t o = 0;
+    if (!out || cap == 0) return 0;
+
+    for (const unsigned char *p = (const unsigned char *)in; p && *p; p++) {
+        const char *rep = NULL;
+        char buf[8];
+        switch (*p) {
+        case '"':  rep = "\\\""; break;
+        case '\\': rep = "\\\\"; break;
+        case '\n': rep = "\\n"; break;
+        case '\r': rep = "\\r"; break;
+        case '\t': rep = "\\t"; break;
+        default:
+            if (*p < 0x20) { snprintf(buf, sizeof(buf), "\\u%04x", *p); rep = buf; }
+            break;
+        }
+        size_t need = rep ? strlen(rep) : 1;
+        if (o + need + 1 >= cap) break;
+        if (rep) { memcpy(out + o, rep, need); o += need; }
+        else out[o++] = (char)*p;
+    }
+    out[o] = '\0';
+    return o;
+}
+
+static const char *find_header(const char *head, const char *name, char *out, size_t cap)
+{
+    size_t nlen = strlen(name);
+    const char *line = head;
+
+    while (line && *line) {
+        const char *eol = strstr(line, "\r\n");
+        size_t len = eol ? (size_t)(eol - line) : strlen(line);
+
+        if (len > nlen && strncasecmp(line, name, nlen) == 0 && line[nlen] == ':') {
+            const char *v = line + nlen + 1;
+            while (*v == ' ' || *v == '\t') v++;
+            size_t vlen = len - (size_t)(v - line);
+            if (vlen >= cap) vlen = cap - 1;
+            memcpy(out, v, vlen);
+            out[vlen] = '\0';
+            return out;
+        }
+        line = eol ? eol + 2 : NULL;
+    }
+    return NULL;
+}
+
+int http_parse_request(const char *buf, size_t len, http_request_t *out)
+{
+    if (!buf || !out || len < 16) return -1;
+    memset(out, 0, sizeof(*out));
+
+    const char *head_end = strstr(buf, "\r\n\r\n");
+    if (!head_end) return -1;
+    size_t head_len = (size_t)(head_end - buf) + 4;
+
+    const char *sp1 = memchr(buf, ' ', len);
+    if (!sp1) return -1;
+    size_t mlen = (size_t)(sp1 - buf);
+    if (mlen == 0 || mlen >= sizeof(out->method)) return -1;
+    memcpy(out->method, buf, mlen);
+
+    const char *path = sp1 + 1;
+    const char *sp2 = memchr(path, ' ', len - (size_t)(path - buf));
+    if (!sp2) return -1;
+    size_t plen = (size_t)(sp2 - path);
+    if (plen == 0 || plen >= HTTP_MAX_PATH) return -1;
+
+    const char *q = memchr(path, '?', plen);
+    size_t path_only = q ? (size_t)(q - path) : plen;
+    memcpy(out->path, path, path_only);
+    out->path[path_only] = '\0';
+
+    if (q) {
+        size_t qlen = plen - path_only - 1;
+        if (qlen >= HTTP_MAX_QUERY) return -1;
+        memcpy(out->query, q + 1, qlen);
+        out->query[qlen] = '\0';
+    }
+
+    char tmp[32];
+    if (find_header(buf, "X-Mkb-Token", out->token, sizeof(out->token)) == NULL) {
+        /* allow ?token=… as a fallback */
+        const char *t = strstr(out->query, "token=");
+        if (t) {
+            t += 6;
+            size_t i = 0;
+            while (t[i] && t[i] != '&' && i + 1 < sizeof(out->token)) {
+                out->token[i] = t[i];
+                i++;
+            }
+            out->token[i] = '\0';
+        }
+    }
+
+    if (find_header(buf, "Content-Length", tmp, sizeof(tmp))) {
+        long n = strtol(tmp, NULL, 10);
+        if (n < 0) return -1;
+        size_t available = len - head_len;
+        out->body = buf + head_len;
+        out->body_len = (size_t)n < available ? (size_t)n : available;
+    }
+
+    return 0;
+}
+
+static void send_response(int fd, const http_response_t *res)
+{
+    char head[512];
+    const char *ct = res->content_type ? res->content_type : "application/json";
+    int n = snprintf(head, sizeof(head),
+                     "HTTP/1.1 %d %s\r\n"
+                     "Content-Type: %s\r\n"
+                     "Content-Length: %zu\r\n"
+                     "Cache-Control: no-store\r\n"
+                     "Connection: close\r\n"
+                     "\r\n",
+                     res->status, status_text(res->status), ct, res->body_len);
+    if (n > 0) (void)write(fd, head, (size_t)n);
+    if (res->body && res->body_len) (void)write(fd, res->body, res->body_len);
+}
+
+static void handle_client(int fd)
+{
+    struct timeval tv = { .tv_sec = 2, .tv_usec = 0 };
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+
+    char *buf = malloc(HTTP_MAX_REQUEST);
+    if (!buf) { close(fd); return; }
+
+    size_t used = 0;
+    while (used < HTTP_MAX_REQUEST - 1) {
+        ssize_t n = read(fd, buf + used, HTTP_MAX_REQUEST - 1 - used);
+        if (n <= 0) break;
+        used += (size_t)n;
+        buf[used] = '\0';
+        if (strstr(buf, "\r\n\r\n")) break;
+    }
+    buf[used] = '\0';
+
+    http_request_t req;
+    http_response_t res = { .status = 400, .content_type = "application/json",
+                            .body = "{\"error\":\"bad request\"}", .body_len = 24 };
+
+    char body[4096];
+    if (used >= 16 && http_parse_request(buf, used, &req) == 0) {
+        if (g_token[0]) {
+            const char *given = req.token;
+            if (strcmp(given, g_token) != 0) {
+                const char *msg = "{\"error\":\"unauthorized\"}";
+                res.status = 401;
+                res.content_type = "application/json";
+                res.body = msg;
+                res.body_len = strlen(msg);
+                send_response(fd, &res);
+                free(buf);
+                close(fd);
+                return;
+            }
+        }
+
+        if (g_handler) {
+            memset(&res, 0, sizeof(res));
+            res.status = 200;
+            g_handler(&req, &res, g_ctx);
+            if (res.status == 0) res.status = 200;
+            if (!res.content_type) res.content_type = "application/json";
+            if (!res.body) { res.body = body; res.body_len = 0; }
+        }
+        send_response(fd, &res);
+    } else {
+        send_response(fd, &res);
+    }
+
+    free(buf);
+    close(fd);
+}
+
+static void *server_thread(void *arg)
+{
+    (void)arg;
+
+    while (!g_stop) {
+        struct sockaddr_in peer;
+        socklen_t plen = sizeof(peer);
+        int fd = accept(g_listen_fd, (struct sockaddr *)&peer, &plen);
+        if (fd < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        handle_client(fd);
+    }
+    return NULL;
+}
+
+int http_server_start(const char *bind_addr, uint16_t port,
+                      const char *token, http_handler_fn handler, void *ctx)
+{
+    if (g_listen_fd >= 0) return -1;
+
+    snprintf(g_token, sizeof(g_token), "%s", token ? token : "");
+    g_handler = handler;
+    g_ctx = ctx;
+    g_stop = 0;
+
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return -errno;
+
+    int one = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    if (!bind_addr || !*bind_addr) bind_addr = "127.0.0.1";
+    if (inet_pton(AF_INET, bind_addr, &addr.sin_addr) != 1) {
+        close(fd);
+        return -EINVAL;
+    }
+
+    if (bind(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        int e = errno;
+        close(fd);
+        return -e;
+    }
+    if (listen(fd, 8) != 0) {
+        int e = errno;
+        close(fd);
+        return -e;
+    }
+
+    socklen_t alen = sizeof(addr);
+    if (getsockname(fd, (struct sockaddr *)&addr, &alen) != 0) {
+        int e = errno;
+        close(fd);
+        return -e;
+    }
+
+    g_listen_fd = fd;
+    if (pthread_create(&g_thread, NULL, server_thread, NULL) != 0) {
+        close(fd);
+        g_listen_fd = -1;
+        return -1;
+    }
+
+    return (int)ntohs(addr.sin_port);
+}
+
+void http_server_stop(void)
+{
+    if (g_listen_fd < 0) return;
+
+    g_stop = 1;
+    close(g_listen_fd);
+    g_listen_fd = -1;
+    pthread_join(g_thread, NULL);
+}

@@ -5,6 +5,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Added
+- Read-only local web dashboard: embedded page, `GET /api/version`, `GET /api/state`
+  (live pad, counters, devices), optional LAN bind with token authentication
+- HTTP server module with a request parser, JSON escaping and host tests
+
 ### Planned
 - Automatic vehicle detection to replace the **temporary** manual `V` toggle (issue #5)
 - In-game overlay menu (after the local web UI)

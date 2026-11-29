@@ -14,6 +14,7 @@ endif
 ELF  := mkb.elf
 ROOT := ..
 SRC  := main.c \
+        $(ROOT)/app/state.c \
         $(ROOT)/common/log.c \
         $(ROOT)/config/config.c \
         $(ROOT)/config/apply.c \
@@ -22,9 +23,11 @@ SRC  := main.c \
         $(ROOT)/input/hid_desc.c \
         $(ROOT)/input/usb.c \
         $(ROOT)/mapping/guards.c \
+        $(ROOT)/net/http.c \
+        $(ROOT)/net/webui.c \
         $(ROOT)/vpad/vpad.c
 
-CFLAGS := -Wall -Wextra -O2 -g -I$(ROOT)
+CFLAGS := -Wall -Wextra -O2 -g -I$(ROOT) -pthread
 
 all: $(ELF)
 

@@ -13,7 +13,9 @@
 | CI | ✅ host tests → payload build → artifacts; release workflow on tags |
 | Docs | ✅ architecture, safety, HID, VDI, bindings, test plan, roadmap, review |
 | Bindings schema + reference profile | ✅ `bindings/` |
-| Configuration UI / overlay menu | 🧭 roadmap (v0.3 / v1.0) |
+| Web dashboard (read-only) | ✅ live on port 8099, token auth, 9 host suites |
+| Configuration UI (write) | 🧭 next: v0.3 W2 |
+| Overlay menu | 🧭 v1.0 |
 
 ## Verified on hardware
 
@@ -36,8 +38,8 @@
 
 ## Next step
 
-Implement v0.3: local web configuration UI plus the JSON bindings loader
-(`docs/BINDINGS.md` §4, Stage A).
+v0.3 W2/W3: `PUT /api/config` (validated, hot-applied) and `/api/bindings` (list/save JSON
+profiles), then the editor page (W4).
 
 ## Decisions
 

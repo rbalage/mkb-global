@@ -46,7 +46,8 @@ interface exists.
 | Safety guards (stuck key, pad re-registration) | ✅ |
 | In-game overlay menu | 🧭 planned |
 | Community binding hub + download | 🧭 planned |
-| Local web configuration UI | 🧭 planned |
+| Local web dashboard (live pad, stats, token auth) | ✅ read-only |
+| Configuration editing in the UI | 🧭 next (v0.3 W2) |
 | Automatic profile switch by title id | 🧭 planned |
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
@@ -118,6 +119,7 @@ make -C tools/sim check          # aim golden files
 | [docs/ARCH.md](docs/ARCH.md) | components, threading, configuration |
 | [docs/HID.md](docs/HID.md) | report formats, ugen transport, probing |
 | [docs/BINDINGS.md](docs/BINDINGS.md) | profile format, community hub, menu plan |
+| [docs/WEBUI.md](docs/WEBUI.md) | web UI endpoints, security model, delivery plan |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | release plan and research items |
 | [docs/SAFETY.md](docs/SAFETY.md) | risks, rollback, recovery |
 | [docs/VDI.md](docs/VDI.md) | virtual-device interface notes |

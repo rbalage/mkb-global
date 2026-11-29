@@ -1,0 +1,88 @@
+# WEBUI — local configuration UI (v0.3)
+
+> Design for the first configuration surface. Implemented incrementally; this document is the
+> contract for endpoints and data, so the future overlay can reuse it.
+
+## Why a web UI first
+
+The payload already runs a 60 Hz loop and a config loader. Adding a tiny HTTP server gives a full
+editor from a phone or laptop **without touching the render path** — no GPU hooks, no firmware
+specific offsets, nothing that can fault the display. The overlay menu (v1.0) can then reuse the
+same endpoints and JSON model.
+
+## Security model
+
+- **Bind address** is configurable. Default `127.0.0.1` (console only). `0.0.0.0` is opt-in.
+- **Token required when bound to LAN.** Generated on first start, stored in `config.ini` as
+  `[webui] token = …`. Clients send `X-Mkb-Token` or `?token=`.
+- **Read-only by default.** Mutating endpoints require `[webui] allow_write = 1`.
+- No file browsing, no shell, no path parameters except binding ids validated by pattern.
+- Request cap 8 KiB, one request per connection, 2 s socket timeouts, `Connection: close`.
+- The server never logs tokens or full bodies.
+
+## Endpoints
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/` | embedded single-page UI |
+| GET | `/api/version` | payload version, protocol schema, device list |
+| GET | `/api/state` | live pad snapshot + counters (poll 5–10 Hz) |
+| GET | `/api/config` | effective configuration (secrets redacted) |
+| PUT | `/api/config` | patch configuration keys (write mode) |
+| GET | `/api/bindings` | list profile ids with metadata |
+| PUT | `/api/bindings/<id>` | save a profile (validated) |
+
+### `GET /api/state`
+
+```json
+{
+  "mode": "on_foot|vehicle",
+  "pad": { "buttons": 16384, "lx": 128, "ly": 128, "rx": 140, "ry": 120 },
+  "input": { "keyboard": true, "mouse": true, "reports": 1234 },
+  "stats": { "frames": 54035, "fps": 60.0, "submit_fail": 0 },
+  "devices": [ { "name": "1.2", "vid": "3434", "pid": "d026" } ]
+}
+```
+
+### `PUT /api/config`
+
+Body: JSON object with dotted keys, e.g.
+
+```json
+{ "mouse.sensitivity": 3.2, "mouse.ads_multiplier": 0.4, "webui.allow_write": true }
+```
+
+Applied immediately through the existing hot-reload path. Unknown keys are rejected with 400 and
+a list of accepted keys.
+
+### `PUT /api/bindings/<id>`
+
+Body: a profile valid against `bindings/schema.json`. Written to
+`/data/mkb/bindings/<id>.json` atomically (temp file + rename). Invalid JSON or unknown buttons →
+400 with the field path.
+
+## UI (single page, no build step)
+
+- **Dashboard:** device status, current mode, live pad visualisation, fps/frames.
+- **Aim:** sensitivity, ADS multiplier, curve, deadzone, invert — sliders with instant apply.
+- **Bindings:** key capture (“press a key”), per-action rows, vehicle section, save/export.
+- **Profiles:** list, load, duplicate, export JSON, import JSON.
+- Vanilla HTML/CSS/JS, embedded as a string in the payload; ~30 KB, no external requests.
+
+## Non-goals for v0.3
+
+- Editing safety-critical options while a game is running (allow-list changes require restart).
+- Downloading from the community hub (v0.4).
+- Rendering inside the game (v1.0).
+
+## Delivery plan
+
+**W1 is implemented** (payload 0.2.0 branch): embedded dashboard, live pad state at 5 Hz,
+token enforcement, host tests for the parser, the routes and the JSON shape.
+
+| Step | Deliverable |
+|---|---|
+| W1 | ✅ HTTP server module + request parser + `/api/version`, `/api/state`, read-only dashboard |
+| W2 | `/api/config` read/write with validation and hot apply |
+| W3 | `/api/bindings` list/save with schema validation |
+| W4 | UI: dashboard, aim sliders, key capture, profile import/export |

@@ -21,6 +21,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "app/state.h"
 #include "common/log.h"
 #include "common/pad.h"
 #include "config/apply.h"
@@ -29,6 +30,8 @@
 #include "input/usb.h"
 #include "mapping/guards.h"
 #include "mapping/mapping.h"
+#include "net/http.h"
+#include "net/webui.h"
 #include "vpad/vpad.h"
 
 #define LOG_DIR  "/data/mkb"
@@ -312,7 +315,21 @@ static int mode_run(const char *config_path, const char *secs_arg)
         return 1;
     }
 
-    if (vpad_init() != 0) { usb_close(kbd ? kbd : &devs[0]); return 1; }
+    state_init();
+    state_set_devices(kbd != NULL, ms != NULL, kbd ? kbd->name : "", ms ? ms->name : "");
+
+    bool web_on = have_cfg ? cfg_bool(&file, "webui", "enabled", true) : true;
+    if (web_on) {
+        const char *bind_addr = have_cfg ? cfg_str(&file, "webui", "bind", "127.0.0.1") : "127.0.0.1";
+        const char *token = have_cfg ? cfg_str(&file, "webui", "token", "") : "";
+        int want = have_cfg ? cfg_int(&file, "webui", "port", 8099) : 8099;
+        int bound = http_server_start(bind_addr, (uint16_t)(want > 0 ? want : 8099),
+                                      token, webui_handler, NULL);
+        if (bound > 0) log_info("web ui: http://%s:%d/", bind_addr, bound);
+        else log_warn("web ui: could not start on %s:%d (%d)", bind_addr, want, bound);
+    }
+
+    if (vpad_init() != 0) { http_server_stop(); usb_close(kbd ? kbd : &devs[0]); return 1; }
 
     vpad_t *pad = vpad_create(VPAD_DEFAULT_USER);
     if (!pad) {
@@ -388,6 +405,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
             bool v_now = key_down(kst.keys, 0x19);
             if (v_now && !prev_v) {
                 vehicle_mode = !vehicle_mode;
+                state_set_mode(vehicle_mode);
                 log_info("run: vehicle mode %s", vehicle_mode ? "ON" : "OFF");
             }
             prev_v = v_now;
@@ -451,6 +469,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
             int rc = vpad_submit(pad, &in);
             if (rc != 0) submit_fail++;
             frames++;
+            state_set_pad(&in);
 
             if (guards_submit(&guard, rc == 0)) {
                 log_warn("run: too many submit failures, re-registering the pad");
@@ -484,15 +503,24 @@ static int mode_run(const char *config_path, const char *secs_arg)
             }
         }
 
-        if (time(NULL) - last_stats >= 5) {
-            last_stats = time(NULL);
-            log_info("run: frames=%u reports=%u submit_fail=%u", frames, reports, submit_fail);
+        if (time(NULL) - last_stats >= 1) {
+            time_t now = time(NULL);
+            unsigned elapsed = (unsigned)(now - last_stats);
+            if (elapsed == 0) elapsed = 1;
+            float fps = (float)frames / (float)(now - start + 1);
+            state_set_counters(frames, reports, submit_fail, fps);
+            last_stats = now;
+            if ((unsigned)(now - start) % 5 == 0) {
+                log_info("run: frames=%u reports=%u submit_fail=%u", frames, reports, submit_fail);
+            }
+            (void)elapsed;
         }
 
         sleep_ms(8);
     }
 
     log_info("run: stopping (frames=%u reports=%u submit_fail=%u)", frames, reports, submit_fail);
+    http_server_stop();
     vpad_destroy(pad);
     vpad_shutdown();
     if (kbd) usb_close(kbd);
