@@ -387,13 +387,14 @@ static int mode_run(const char *config_path, const char *secs_arg)
     bool vehicle_mode = false;   /* V toggles: WASD = drive, mouse = look */
     bool prev_v = false;
     bool auto_vehicle = have_cfg ? cfg_bool(&file, "vehicle", "auto", true) : true;
-    bool have_game = false;
-    uint32_t game_pid = 0;
-    uint64_t game_base = 0;
     int auto_tick = 0;
 
-    if (auto_vehicle) log_info("run: automatic vehicle detection enabled");
-    else log_info("run: automatic vehicle detection disabled, use V");
+    if (auto_vehicle) {
+        if (gta6_watch_start() == 0) log_info("run: automatic vehicle detection enabled");
+        else { auto_vehicle = false; log_warn("run: watcher failed, use V"); }
+    } else {
+        log_info("run: automatic vehicle detection disabled, use V");
+    }
 
     pad_input_t in = pad_input_neutral();
     unsigned frames = 0, reports = 0, submit_fail = 0;
@@ -433,37 +434,27 @@ static int mode_run(const char *config_path, const char *secs_arg)
             if (!got) break;
         }
 
-        /* ---- automatic vehicle detection (title-specific) ----------------- */
-        if (auto_vehicle && ++auto_tick >= 31) {
+        /* ---- automatic vehicle detection: read the published flag --------- */
+        if (auto_vehicle && ++auto_tick >= 31) {   /* ~250 ms */
             auto_tick = 0;
             uint8_t flag = 0;
-            int ok = have_game ? gta6_vehicle_flag(game_pid, game_base, &flag) : -1;
-
-            if (ok != 0) {
-                bool was = have_game;
-                have_game = gta6_find(&game_pid, &game_base) == 0;
-                if (have_game && !was)
-                    log_info("run: game found (pid=%u base=0x%llx)", game_pid,
-                             (unsigned long long)game_base);
-                ok = have_game ? gta6_vehicle_flag(game_pid, game_base, &flag) : -1;
-            }
-            if (ok == 0 && flag != (uint8_t)vehicle_mode) {
+            if (gta6_watch_get(&flag) && flag != (uint8_t)vehicle_mode) {
                 vehicle_mode = flag != 0;
                 msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
-                log_info("run: auto vehicle mode %s (pid=%u)", vehicle_mode ? "ON" : "OFF", game_pid);
+                log_info("run: auto vehicle mode %s", vehicle_mode ? "ON" : "OFF");
             }
         }
 
         /* A device that vanished must be released, otherwise hot-plug never
          * retries it (the pointer would still look valid). */
-        if (kbd && kbd->errors > 8) {
+        if (kbd && kbd->in_count == 0) {
             log_warn("run: keyboard lost — waiting for a replug");
             usb_close(kbd);
             kbd = NULL;
             state_set_devices(false, ms != NULL, "", ms ? ms->name : "");
         }
-        if (ms && ms->errors > 8) {
+        if (ms && ms->in_count == 0) {
             log_warn("run: mouse lost — waiting for a replug");
             usb_close(ms);
             ms = NULL;
@@ -480,7 +471,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 state_set_mode(vehicle_mode);
                 log_info("run: vehicle mode %s%s", vehicle_mode ? "ON" : "OFF",
                          auto_vehicle ? " (auto disabled by manual toggle)" : "");
-                auto_vehicle = false;
+                if (auto_vehicle) { auto_vehicle = false; gta6_watch_stop(); }
             }
             prev_v = v_now;
 
@@ -618,6 +609,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
     log_info("run: stopping (frames=%u reports=%u submit_fail=%u)", frames, reports, submit_fail);
     http_server_stop();
+    gta6_watch_stop();
     vpad_destroy(pad);
     vpad_shutdown();
     if (kbd) usb_close(kbd);

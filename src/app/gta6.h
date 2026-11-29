@@ -10,6 +10,7 @@
 #ifndef MKB_GTA6_H
 #define MKB_GTA6_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #define GTA6_TITLE_ID        "PPSA38500"
@@ -21,5 +22,13 @@ int gta6_find(uint32_t *pid, uint64_t *base);
 
 /* Reads the vehicle flag. 0 on success. */
 int gta6_vehicle_flag(uint32_t pid, uint64_t base, uint8_t *out);
+
+/* Background watcher: finds the game, polls the flag and publishes it.
+ * Never blocks the input loop. */
+int  gta6_watch_start(void);
+void gta6_watch_stop(void);
+
+/* Latest published flag. Returns true when it is fresh and plausible. */
+bool gta6_watch_get(uint8_t *flag);
 
 #endif /* MKB_GTA6_H */

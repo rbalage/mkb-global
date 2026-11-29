@@ -5,9 +5,15 @@
  */
 #include "gta6.h"
 
+#include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
+#include <time.h>
+#include <unistd.h>
+
+#include "common/log.h"
+#include <errno.h>
 
 #include <ps5/kernel.h>
 #include <ps5/mdbg.h>
@@ -60,4 +66,94 @@ int gta6_vehicle_flag(uint32_t pid, uint64_t base, uint8_t *out)
 
     *out = flag;
     return 0;
+}
+
+
+/* ---- background watcher -------------------------------------------------- */
+
+static pthread_t       g_thread;
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
+static volatile int    g_stop;
+static bool            g_running;
+static bool            g_valid;
+static uint8_t         g_flag;
+
+static void sleep_ms(unsigned ms)
+{
+    struct timespec ts = { .tv_sec = (time_t)(ms / 1000u),
+                           .tv_nsec = (long)(ms % 1000u) * 1000000L };
+    while (nanosleep(&ts, &ts) != 0 && errno == EINTR) { }
+}
+
+static void *watch_thread(void *arg)
+{
+    (void)arg;
+
+    uint32_t pid = 0;
+    uint64_t base = 0;
+    bool found = false;
+    unsigned fails = 0;
+
+    while (!g_stop) {
+        if (!found) {
+            if (gta6_find(&pid, &base) == 0) {
+                found = true;
+                fails = 0;
+                log_info("gta6: game found (pid=%u base=0x%llx)", pid,
+                         (unsigned long long)base);
+            } else {
+                pthread_mutex_lock(&g_lock);
+                g_valid = false;
+                pthread_mutex_unlock(&g_lock);
+                sleep_ms(2000);
+                continue;
+            }
+        }
+
+        uint8_t flag = 0;
+        if (gta6_vehicle_flag(pid, base, &flag) == 0) {
+            fails = 0;
+            pthread_mutex_lock(&g_lock);
+            g_valid = true;
+            g_flag = flag;
+            pthread_mutex_unlock(&g_lock);
+        } else if (++fails > 8) {
+            found = false;
+            fails = 0;
+            pthread_mutex_lock(&g_lock);
+            g_valid = false;
+            pthread_mutex_unlock(&g_lock);
+            log_warn("gta6: lost the game process, rescanning");
+        }
+
+        sleep_ms(250);
+    }
+    return NULL;
+}
+
+int gta6_watch_start(void)
+{
+    if (g_running) return 0;
+    g_stop = 0;
+    if (pthread_create(&g_thread, NULL, watch_thread, NULL) != 0) return -1;
+    g_running = true;
+    return 0;
+}
+
+void gta6_watch_stop(void)
+{
+    if (!g_running) return;
+    g_stop = 1;
+    pthread_join(g_thread, NULL);
+    g_running = false;
+}
+
+bool gta6_watch_get(uint8_t *flag)
+{
+    bool valid;
+    pthread_mutex_lock(&g_lock);
+    valid = g_valid;
+    if (flag) *flag = g_flag;
+    pthread_mutex_unlock(&g_lock);
+    return valid;
 }

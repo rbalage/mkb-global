@@ -4,10 +4,12 @@
  */
 #include "log.h"
 
+#include <pthread.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
+static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static FILE *g_fp;
 static bool  g_verbose;
 
@@ -16,13 +18,14 @@ static void emit(const char *level, const char *fmt, va_list ap)
     char line[1024];
     vsnprintf(line, sizeof(line), fmt, ap);
 
+    pthread_mutex_lock(&g_lock);
     fprintf(stdout, "[%s] %s\n", level, line);
     fflush(stdout);
-
     if (g_fp) {
         fprintf(g_fp, "[%s] %s\n", level, line);
         fflush(g_fp);
     }
+    pthread_mutex_unlock(&g_lock);
 }
 
 void log_init(const char *dir, bool verbose)

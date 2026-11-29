@@ -139,6 +139,7 @@ int usb_open(usb_dev_t *dev)
 
         dev->in_fds[dev->in_count] = fd;
         dev->in_eps[dev->in_count] = ep;
+        dev->ep_errs[dev->in_count] = 0;
         dev->in_count++;
     }
 
@@ -175,18 +176,32 @@ int usb_read_any(usb_dev_t *dev, int *ep, uint8_t *buf, size_t len)
 {
     if (!dev || dev->in_count <= 0) return -EBADF;
 
+    int alive = 0;
     for (int i = 0; i < dev->in_count; i++) {
+        if (dev->in_fds[i] < 0) continue;
+        alive++;
+
         ssize_t n = read(dev->in_fds[i], buf, len);
         if (n > 0) {
-            dev->errors = 0;
+            dev->ep_errs[i] = 0;
             if (ep) *ep = dev->in_eps[i];
             return (int)n;
         }
         if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
-            dev->errors++;
-            log_debug("usb %s ep%d: read error %d (total %u)",
-                      dev->name, dev->in_eps[i], errno, dev->errors);
+            /* Some endpoints exist but never carry data (control/vendor);
+             * retire them after a few errors instead of blaming the device. */
+            if (++dev->ep_errs[i] >= 3) {
+                log_debug("usb %s: retiring endpoint %d after errors", dev->name, dev->in_eps[i]);
+                close(dev->in_fds[i]);
+                dev->in_fds[i] = -1;
+                alive--;
+            }
         }
+    }
+
+    if (alive == 0) {
+        dev->in_count = 0;
+        dev->errors = 1;
     }
     return 0;
 }

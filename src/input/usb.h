@@ -33,7 +33,8 @@ typedef struct {
     int      in_fds[USB_MAX_ENDPOINT + 1]; /* all readable endpoint nodes */
     int      in_eps[USB_MAX_ENDPOINT + 1];
     int      in_count;
-    unsigned errors;             /* hard read errors since open */
+    unsigned ep_errs[USB_MAX_ENDPOINT + 1];
+    unsigned errors;             /* hard read errors since open (device level) */
 } usb_dev_t;
 
 /* Fills out[] with the devices it can identify. Returns the count, or -errno. */
