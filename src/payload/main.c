@@ -449,7 +449,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     float analog_max   = have_cfg ? cfg_float(&file, "analog", "max", 110.0f) : 110.0f;
     int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 1) : 1;
     float analog_kb_scale = have_cfg ? cfg_float(&file, "analog", "kb_scale", 0.7f) : 0.7f;
-    const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "ralt") : "ralt";
+    const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "lalt") : "lalt";
     uint8_t analog_mod = 0, analog_usage = 0;
     if (analog_enabled && analog_key) {
         if (!strcmp(analog_key, "ralt"))      analog_mod = 0x40;
@@ -461,7 +461,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
         else if (!strcmp(analog_key, "none")) { /* disabled */ }
         else {
             analog_mod = 0x40;
-            log_warn("run: unknown analog.key '%s', using right alt", analog_key);
+            log_warn("run: unknown analog.key '%s', using left alt", analog_key);
         }
     }
 

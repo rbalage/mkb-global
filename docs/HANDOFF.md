@@ -25,7 +25,7 @@
 - 15-minute continuous session: 54 035 frames at 60.03 Hz, zero failed injections.
 - Keyboard, mouse buttons, sticks and the vehicle toggle all reach the game.
 - GTA VI automatic vehicle mode verified in game (flag read, ON on entering, OFF on exit).
-- Absolute stick mode (`Right Alt`) reaches the game as both sticks; used for mini-games.
+- Absolute stick mode (`Left Alt`) reaches the game as both sticks; used for mini-games.
 - Frame-rate unlock (external payload) coexisted with the loop.
 
 ## Known limits
@@ -65,7 +65,7 @@ local payload list. Its behaviour comes from `/data/mkb/mode` (`run` = until sto
 ## Mini-games
 
 A velocity model cannot hold a stick position, so GTA VI hotwiring (both sticks held inside an
-arc) was impossible. `[analog]` solves it: hold `Right Alt`, the mouse becomes an absolute stick
+arc) was impossible. `[analog]` solves it: hold `Left Alt`, the mouse becomes an absolute stick
 and the left stick mirrors it; release recentres. See `docs/GTA6.md`.
 
 ## Next step

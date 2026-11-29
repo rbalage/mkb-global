@@ -45,18 +45,18 @@ GTA VI hotwiring needs **both sticks held at a spot** inside a highlighted arc w
 fill. A mouse-to-stick rate control cannot do that: the stick springs back to centre as soon as
 the mouse stops, and in vehicle mode the left stick is steering only (W/S are the pedals).
 
-**Hold `Right Alt`** while doing the mini-game:
+**Hold `Left Alt`** while doing the mini-game:
 
 - the mouse becomes an **absolute** stick: it stays where you leave it, no spring-back;
 - the **left stick mirrors** it, so sweeping the mouse moves both sticks as the game expects;
-- release `Right Alt` and everything recentres, normal aiming resumes.
+- release `Left Alt` and everything recentres, normal aiming resumes.
 
 Tuning (`[analog]` in `config.ini`, hot-reloads):
 
 ```ini
 [analog]
 enabled = 1
-key = ralt      # ralt, lalt, alt (either), f7, f8, caps, none
+key = lalt      # lalt, ralt, alt (either), f7, f8, caps, none
 gain = 0.45     # stick units per mouse count (higher = less mouse travel)
 max = 110       # radius limit; lower it if you overshoot the arc
 mirror = 1      # 1 = mirrored left stick, 2 = mirror both axes, 0 = left stick on WASD

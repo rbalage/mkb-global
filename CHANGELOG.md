@@ -19,7 +19,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   dead-zone lift, vertical ratio (`mouse.y_ratio`), attack/release filter (`mouse.smoothing`)
 - Payload Manager local slot installer (`/data/pldmgr/payloads/local/mkb-global/`)
 - Injection rate raised to 125 Hz (8 ms) to reduce sampling jitter
-- **Absolute stick mode** for mini-games: hold `Right Alt` and the mouse holds a stick position
+- **Absolute stick mode** for mini-games: hold `Left Alt` and the mouse holds a stick position
   instead of returning to centre; the left stick mirrors it (GTA VI hotwiring). Configurable in
   `[analog]`, hot-reloads, shown as `analog` in the dashboard
 
