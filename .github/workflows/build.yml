@@ -10,7 +10,7 @@ jobs:
     name: build S0 probe
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Build image (SDK + toolchain)
         run: docker build -t ps5-mkb-build .
@@ -19,7 +19,7 @@ jobs:
         run: docker run --rm -v "$PWD":/src -w /src ps5-mkb-build make -C src/probe
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: mkb-probe-elf
           path: src/probe/mkb-probe.elf
