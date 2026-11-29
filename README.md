@@ -60,7 +60,7 @@ Result: the console sees a normal controller. Everything downstream is unchanged
 | **S2** | Inject a button press (navigate the UI) | 🟡 code written (`--vpad-press`) · ⏳ not tested |
 | **S3** | Read USB mouse/keyboard over ugen | 🟡 transport + `--hid-probe` written · ⏳ not tested |
 | **S4** | Mouse → right stick, keys → buttons (GTA VI) | ⬜ |
-| **S5** | Profiles, curves, hot-reload config | 🟡 engine + parser + unit tests done |
+| **S5** | Profiles, curves, hot-reload config | ✅ engine, profiles, change detection (title detection pending) |
 | **S6** | Stability (1 h), packaging, autoload | ⬜ |
 
 Nothing here is hardware-verified yet; unverified behaviour is labelled **NOT TESTED** in the docs.
@@ -93,6 +93,8 @@ mkb-global/
 ├── src/payload/         S1/S2 payload (virtual pad modes)
 ├── src/{vpad,mapping,input,config,common}/   modules
 ├── tests/host/          pure-module unit tests (no SDK)
+├── tests/golden/        aim-pipeline fixtures and expected output
+├── tools/sim/           host simulator (golden-file checks)
 └── config.example.ini   sample configuration
 ```
 
@@ -124,6 +126,7 @@ make -C src/probe
 | [docs/VDI.md](docs/VDI.md) | `/dev/hid` API, report fields, unknowns |
 | [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone-by-milestone test plan |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
+| [docs/REVIEW-2026-11-29.md](docs/REVIEW-2026-11-29.md) | code review findings and known limitations |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, style, PR rules |
 
 ## Tests
@@ -131,7 +134,9 @@ make -C src/probe
 The pure modules (mapping, HID decoders, config) run on any host:
 
 ```bash
-make -C tests/host test     # no SDK, no console
+make -C tests/host test        # 7 suites, no SDK needed
+make -C tests/host clean test SAN=1   # ASan + UBSan
+make -C tools/sim check        # aim-pipeline golden output
 ```
 
 Hardware-facing code (virtual pad, ugen transport) is exercised by the S0–S6 plan.

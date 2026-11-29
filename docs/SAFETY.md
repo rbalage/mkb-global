@@ -10,7 +10,7 @@
 |---|---|---|
 | Bad ioctl / struct layout | the payload exits | run it again |
 | Virtual pad left registered | a ghost controller in the UI | rerun payload in cleanup mode / reboot |
-| Detached the wrong USB device | that device stops working for the session | reattach / reboot |
+| Detached the wrong USB device | that device stops working **until replug or reboot** (no attach ioctl exists) | replug / reboot |
 | Kernel panic (unplanned path) | black screen, hang | **power off → on** (patches are not persistent) |
 | Panic + immediate power cut during a write | soft brick (filesystem damage) | Safe Mode → matching recovery PUP (**data loss**) |
 | Firmware update / downgrade attempt | unsupported, risky | do not |
@@ -21,7 +21,8 @@
 - **No kernel text patches** → there is no half-installed code in memory.
 - **No system-file writes** → `app.db`, `/system*`, `/user/app` stay untouched.
 - **The virtual pad is temporary** → a reboot leaves no trace.
-- The only durable risk is USB driver detach/attach, which is also cleared by a reboot.
+- The only durable risk is USB driver detach, which has **no ioctl to undo** in the SDK: the
+  device comes back on replug or reboot. Hence the allow-list and the "spare device" rule.
 
 ## 3. Rollback protocol
 

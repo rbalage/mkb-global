@@ -18,6 +18,7 @@ SRC  := main.c \
         $(ROOT)/config/config.c \
         $(ROOT)/mapping/mapping.c \
         $(ROOT)/input/hid.c \
+        $(ROOT)/input/hid_desc.c \
         $(ROOT)/input/usb.c \
         $(ROOT)/mapping/guards.c \
         $(ROOT)/vpad/vpad.c

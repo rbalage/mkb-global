@@ -117,7 +117,8 @@ int usb_open(usb_dev_t *dev)
 
     iface = 0;
     if (ioctl(cfd, USB_CLAIM_INTERFACE, &iface) != 0) {
-        log_warn("usb %s: claim interface failed errno=%d", dev->name, errno);
+        log_warn("usb %s: claim interface failed errno=%d (driver detached; reboot restores it)",
+                 dev->name, errno);
         close(cfd);
         return -errno;
     }

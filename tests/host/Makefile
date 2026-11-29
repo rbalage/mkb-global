@@ -16,7 +16,7 @@ ifeq ($(SAN),1)
   LDFLAGS += -fsanitize=address,undefined
 endif
 
-TESTS := test_mapping test_hid test_config test_guards test_robust
+TESTS := test_mapping test_hid test_hid_desc test_config test_profile test_guards test_robust
 
 all: $(TESTS)
 
@@ -26,7 +26,13 @@ test_mapping: test_mapping.c ../../src/mapping/mapping.c
 test_hid: test_hid.c ../../src/input/hid.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
+test_hid_desc: test_hid_desc.c ../../src/input/hid_desc.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
 test_config: test_config.c ../../src/config/config.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_profile: test_profile.c ../../src/config/config.c ../../src/config/apply.c ../../src/mapping/mapping.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test_guards: test_guards.c ../../src/mapping/guards.c

@@ -17,9 +17,9 @@
 
 #define VPAD_MAX 4
 
-static int     g_fd = -1;
-static vpad_t *g_pads[VPAD_MAX];
-static int     g_count;
+static int    g_fd = -1;
+static vpad_t g_slots[VPAD_MAX];
+static bool   g_used[VPAD_MAX];
 
 int vpad_init(void)
 {
@@ -37,10 +37,11 @@ int vpad_init(void)
 vpad_t *vpad_create(uint32_t user_id)
 {
     if (g_fd < 0) { errno = EBADF; return NULL; }
-    if (g_count >= VPAD_MAX) { errno = ENOSPC; return NULL; }
 
-    static vpad_t storage[VPAD_MAX];
-    vpad_t *pad = &storage[g_count];
+    vpad_t *pad = NULL;
+    for (int i = 0; i < VPAD_MAX; i++)
+        if (!g_used[i]) { pad = &g_slots[i]; break; }
+    if (!pad) { errno = ENOSPC; return NULL; }
 
     memset(pad, 0, sizeof(*pad));
     pad->handle = -1;
@@ -78,14 +79,16 @@ vpad_t *vpad_create(uint32_t user_id)
     pad->report.active = 1;
     pad->report.orient_w = 1.0f;
 
-    g_pads[g_count++] = pad;
+    for (int i = 0; i < VPAD_MAX; i++)
+        if (&g_slots[i] == pad) g_used[i] = true;
+
     log_info("virtual pad registered: handle=%d user=%u", handle, user_id);
     return pad;
 }
 
 int vpad_submit(vpad_t *pad, const pad_input_t *in)
 {
-    if (!pad || !pad->active || g_fd < 0) { errno = EINVAL; return -EINVAL; }
+    if (!pad || !in || !pad->active || g_fd < 0) { errno = EINVAL; return -EINVAL; }
 
     pad->report.buttons = in->buttons;
     pad->report.left_x  = in->left_x;
@@ -124,18 +127,18 @@ void vpad_destroy(vpad_t *pad)
 
     pad->active = false;
     pad->handle = -1;
-    if (g_count > 0) g_count--;
+    for (int i = 0; i < VPAD_MAX; i++)
+        if (&g_slots[i] == pad) g_used[i] = false;
 }
 
 void vpad_shutdown(void)
 {
-    for (int i = 0; i < g_count; i++)
-        if (g_pads[i] && g_pads[i]->active)
-            vpad_destroy(g_pads[i]);
+    for (int i = 0; i < VPAD_MAX; i++)
+        if (g_used[i] && g_slots[i].active)
+            vpad_destroy(&g_slots[i]);
 
     if (g_fd >= 0) {
         close(g_fd);
         g_fd = -1;
     }
-    g_count = 0;
 }

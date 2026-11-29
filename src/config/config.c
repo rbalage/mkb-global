@@ -1,5 +1,5 @@
 /*
- * config.c — minimal INI reader
+ * config.c — minimal INI reader with change detection
  * License: GPL-3.0-or-later
  */
 #include "config.h"
@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
 
 static char *trim(char *s)
 {
@@ -16,6 +17,20 @@ static char *trim(char *s)
     char *end = s + strlen(s);
     while (end > s && isspace((unsigned char)end[-1])) *--end = '\0';
     return s;
+}
+
+typedef struct { long long mtime; long long size; bool ok; } file_sig_t;
+
+static file_sig_t file_sig(const char *path)
+{
+    file_sig_t sig = { -1, -1, false };
+    struct stat st;
+    if (stat(path, &st) == 0) {
+        sig.mtime = (long long)st.st_mtime;
+        sig.size = (long long)st.st_size;
+        sig.ok = true;
+    }
+    return sig;
 }
 
 static cfg_section_t *find_section(cfg_t *cfg, const char *name, bool create)
@@ -69,30 +84,67 @@ int cfg_load(cfg_t *cfg, const char *path)
 
     fclose(fp);
     cfg->loaded = true;
+    file_sig_t sig = file_sig(path);
+    cfg->mtime = sig.mtime;
+    cfg->size = sig.size;
     return 0;
 }
 
-void cfg_free(void) { /* storage is inline; kept for symmetry */ }
+bool cfg_reload_if_changed(cfg_t *cfg, const char *path)
+{
+    file_sig_t now = file_sig(path);
+    if (!now.ok) return false;
+    if (cfg->loaded && now.mtime == cfg->mtime && now.size == cfg->size) return false;
+    return cfg_load(cfg, path) == 0;
+}
+
+const cfg_section_t *cfg_profile(const cfg_t *cfg, const char *title_id)
+{
+    if (!cfg || !title_id || !*title_id) return NULL;
+
+    char name[CFG_NAME_LEN];
+    snprintf(name, sizeof(name), "profile:%s", title_id);
+
+    for (int i = 0; i < cfg->count; i++)
+        if (strcmp(cfg->sections[i].name, name) == 0)
+            return &cfg->sections[i];
+    return NULL;
+}
+
+const char *cfg_section_str(const cfg_section_t *s, const char *key, const char *fallback)
+{
+    if (!s) return fallback;
+    for (int k = 0; k < s->count; k++)
+        if (strcmp(s->items[k].key, key) == 0)
+            return s->items[k].value;
+    return fallback;
+}
 
 const char *cfg_str(const cfg_t *cfg, const char *section, const char *key, const char *fallback)
 {
     for (int i = 0; i < cfg->count; i++) {
         if (strcmp(cfg->sections[i].name, section) != 0) continue;
-        for (int k = 0; k < cfg->sections[i].count; k++) {
-            if (strcmp(cfg->sections[i].items[k].key, key) == 0)
-                return cfg->sections[i].items[k].value;
-        }
+        return cfg_section_str(&cfg->sections[i], key, fallback);
     }
     return fallback;
 }
 
-float cfg_float(const cfg_t *cfg, const char *section, const char *key, float fallback)
+static float parse_float(const char *v, float fallback)
 {
-    const char *v = cfg_str(cfg, section, key, NULL);
     if (!v) return fallback;
     char *end = NULL;
     float f = strtof(v, &end);
     return (end && *end == '\0') ? f : fallback;
+}
+
+float cfg_float(const cfg_t *cfg, const char *section, const char *key, float fallback)
+{
+    return parse_float(cfg_str(cfg, section, key, NULL), fallback);
+}
+
+float cfg_section_float(const cfg_section_t *s, const char *key, float fallback)
+{
+    return parse_float(cfg_section_str(s, key, NULL), fallback);
 }
 
 int cfg_int(const cfg_t *cfg, const char *section, const char *key, int fallback)

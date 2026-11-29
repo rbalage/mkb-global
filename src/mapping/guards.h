@@ -25,6 +25,7 @@ typedef struct {
 typedef struct {
     guard_cfg_t cfg;
     uint32_t    held_ms[GUARD_BUTTONS]; /* per button bit index */
+    bool        latched[GUARD_BUTTONS]; /* released by the guard, waiting for physical release */
     uint32_t    link_idle_ms;
     uint8_t     failures;
 } guard_t;

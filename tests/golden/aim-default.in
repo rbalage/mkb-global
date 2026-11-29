@@ -1,0 +1,18 @@
+# Aim pipeline fixture — mouse deltas, third column = ADS (0/1)
+0 0 0
+10 0 0
+-10 0 0
+0 10 0
+0 -10 0
+100 100 0
+-100 -100 0
+10 0 1
+-10 0 1
+0 10 1
+0 -10 1
+100 100 1
+2 2 0
+# a frame with no movement must return to centre
+0 0 0
+# sub-deadzone movement must also be ignored
+1 1 0

@@ -25,6 +25,11 @@ Our decoders live in `src/input/hid.c` and are covered by `tests/host/test_hid.c
 
 ## 2. Non-boot devices
 
+`src/input/hid_desc.c` parses report descriptors (global/local item state, report ids, bit
+offsets, usage pages) and decodes input reports for keyboard arrays, mouse buttons and X/Y/wheel.
+It is covered by `tests/host/test_hid_desc.c`. Wiring it into the transport is issue #4.
+
+
 Devices that only expose a report-descriptor interface need a parser: walk the HID report
 descriptor, resolve `Usage Page` / `Usage` / `Report ID` / `Report Size` / `Report Count`, and
 build a field map. That is a separate module (`hid_desc`, not written yet).
@@ -38,8 +43,8 @@ fall back to "log raw reports and decode offline" for unknown devices. That is o
 - Node pattern: `/dev/usb/BUS.ADDR.EP`; the control endpoint index is usually the interface number.
 - Detach Sony's driver for **our** device only, claim the interface, then read the interrupt
   endpoint in a loop.
-- Reattach on exit. If the process dies without cleanup, the device is gone until reboot — which is
-  why the allow-list matters.
+- There is **no attach ioctl** in the SDK. A detached device returns on replug or reboot — which is
+  exactly why the allow-list exists and why a spare device is recommended.
 - `usb_ioctl.h` provides `USB_GET_DEVICE_DESC`, `USB_GET_REPORT_DESC`, and the detach/claim calls
   from the FreeBSD API.
 

@@ -17,6 +17,9 @@ jobs:
       - name: Run tests under ASan + UBSan
         run: make -C tests/host clean test SAN=1
 
+      - name: Aim pipeline golden test
+        run: make -C tools/sim clean check
+
   payloads:
     name: build payloads
     runs-on: ubuntu-24.04

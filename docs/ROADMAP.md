@@ -11,12 +11,14 @@
 | CLI modes (`--vpad-test`, `--vpad-press`, `--cleanup`, `--dry-run`) | first two milestones are one command each | ✅ written |
 | Mapping engine (curve, deadzone, clamp, ADS, invert) | aim feel; tunable offline | ✅ written + unit tests |
 | HID decoders (boot keyboard/mouse) | input path foundation | ✅ written + unit tests |
-| INI config + profiles | user tuning without recompiling | ✅ parser + tests; profiles WIP |
-| Host test harness + CI job | catches regressions without a console | 🔄 harness done, CI job in progress |
+| INI config + profiles | user tuning without recompiling | ✅ parser, per-title profiles, change detection |
+| Host test harness + CI job | catches regressions without a console | ✅ 7 suites + sanitizers in CI |
 | Architecture diagrams + docs | onboarding, review | ✅ |
-| Release pipeline (tag → ELF + sha256) | reproducible builds | 🔄 |
+| Host aim simulator + golden files | tune curves without a console | ✅ |
+| GitHub milestones + issues | project board | ✅ |
+| Release pipeline (tag → ELF + sha256) | reproducible builds | ✅ workflow ready |
 | Payload Manager metadata | one-click install later | ⬜ format research |
-| HID descriptor parser (non-boot devices) | support more keyboards/mice | ⬜ |
+| HID descriptor parser (non-boot devices) | support more keyboards/mice | ✅ parser + tests, not wired to transport |
 | Safety guards (stuck key, link loss, pad loss) | prevents stuck input | ✅ written + unit tests |
 | USB layer (`ugen` enum, detach/claim/read) | **the** input transport | ✅ written, NOT TESTED |
 | Frame loop (60 Hz inject + reader thread) | real end-to-end | ⬜ can be written, cannot be validated |

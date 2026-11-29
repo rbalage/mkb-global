@@ -28,6 +28,7 @@ static void emit(const char *level, const char *fmt, va_list ap)
 void log_init(const char *dir, bool verbose)
 {
     g_verbose = verbose;
+    if (g_fp) { fclose(g_fp); g_fp = NULL; }
     if (!dir) return;
 
     char path[512];

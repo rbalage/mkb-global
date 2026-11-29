@@ -160,9 +160,15 @@ static int mode_hid_probe(const char *config_path, unsigned seconds)
 int main(int argc, char **argv)
 {
     const char *config_path = LOG_DIR "/config.ini";
+    bool verbose = false;
     vpad_t *pad = NULL;
 
-    log_init(LOG_DIR, false);
+    /* Pass 1: global options may appear before or after a mode. */
+    for (int i = 1; i < argc; i++) {
+        if (!strcmp(argv[i], "--verbose")) verbose = true;
+        else if (!strcmp(argv[i], "--config") && i + 1 < argc) config_path = argv[++i];
+    }
+    log_init(LOG_DIR, verbose);
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) { usage(); return 0; }
@@ -190,8 +196,10 @@ int main(int argc, char **argv)
 
         if (!strcmp(argv[i], "--hid-probe")) {
             unsigned secs = 15;
-            if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9')
-                secs = (unsigned)atoi(argv[++i]);
+            if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9') {
+                int v = atoi(argv[++i]);
+                secs = (v > 0 && v <= 600) ? (unsigned)v : 15;
+            }
             int rc = mode_hid_probe(config_path, secs);
             log_close();
             return rc;
@@ -202,7 +210,11 @@ int main(int argc, char **argv)
             pad = vpad_create(VPAD_DEFAULT_USER);
             if (!pad) { log_err("registration failed — see docs/VDI.md (S1)"); vpad_shutdown(); log_close(); return 1; }
             log_info("holding the pad for 10 s — check the controller list in the UI");
-            sleep_ms(10000);
+            pad_input_t neutral = pad_input_neutral();
+            for (int f = 0; f < 625; f++) {   /* ~10 s at 60 Hz, keeps the pad alive */
+                vpad_submit(pad, &neutral);
+                sleep_ms(FRAME_MS);
+            }
             vpad_destroy(pad);
             vpad_shutdown();
             log_close();

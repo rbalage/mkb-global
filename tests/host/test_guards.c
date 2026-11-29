@@ -21,7 +21,10 @@ static int test_stuck_key(void)
     for (int i = 0; i < 6; i++) CHECK(guards_filter(&g, b, 16) == b);
     /* 7th frame → 112 ms, released */
     CHECK(guards_filter(&g, b, 16) == 0);
-    /* release clears state, press again starts from zero */
+    /* while still physically held, the guard keeps it released (latched) */
+    CHECK(guards_filter(&g, b, 16) == 0);
+    CHECK(guards_filter(&g, b, 16) == 0);
+    /* physical release clears the latch; a new press works again */
     CHECK(guards_filter(&g, 0, 16) == 0);
     CHECK(guards_filter(&g, b, 16) == b);
     return 0;

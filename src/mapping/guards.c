@@ -1,5 +1,9 @@
 /*
  * guards.c — stuck-key / link-loss / pad-loss state machines
+ *
+ * The stuck-key guard latches: a button released by the guard stays released
+ * until the physical input is let go, so a held key cannot auto-repeat presses.
+ *
  * License: GPL-3.0-or-later
  */
 #include "guards.h"
@@ -21,6 +25,12 @@ uint32_t guards_filter(guard_t *g, uint32_t raw_buttons, uint32_t dt_ms)
 
         if (!(raw_buttons & bit)) {
             g->held_ms[i] = 0;
+            g->latched[i] = false;
+            continue;
+        }
+
+        if (g->latched[i]) {
+            out &= ~bit;
             continue;
         }
 
@@ -28,6 +38,7 @@ uint32_t guards_filter(guard_t *g, uint32_t raw_buttons, uint32_t dt_ms)
         if (g->cfg.max_hold_ms && g->held_ms[i] >= g->cfg.max_hold_ms) {
             out &= ~bit;
             g->held_ms[i] = 0;
+            g->latched[i] = true;
         }
     }
     return out;
