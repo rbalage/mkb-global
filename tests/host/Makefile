@@ -9,7 +9,7 @@ CC      ?= cc
 CFLAGS  := -std=c11 -Wall -Wextra -Werror -O2 -I../../src
 LDFLAGS :=
 
-TESTS := test_mapping test_hid test_config
+TESTS := test_mapping test_hid test_config test_guards
 
 all: $(TESTS)
 
@@ -20,6 +20,9 @@ test_hid: test_hid.c ../../src/input/hid.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test_config: test_config.c ../../src/config/config.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_guards: test_guards.c ../../src/mapping/guards.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test: $(TESTS)

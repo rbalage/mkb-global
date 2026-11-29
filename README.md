@@ -58,7 +58,7 @@ Result: the console sees a normal controller. Everything downstream is unchanged
 | **S0** | Toolchain + probe payload (`/dev` inventory) | ✅ built · ⏳ not yet run on hardware |
 | **S1** | Create / destroy a virtual DualSense | 🟡 code written (`--vpad-test`) · ⏳ not tested |
 | **S2** | Inject a button press (navigate the UI) | 🟡 code written (`--vpad-press`) · ⏳ not tested |
-| **S3** | Read USB mouse/keyboard over ugen | ⬜ transport module not written |
+| **S3** | Read USB mouse/keyboard over ugen | 🟡 transport + `--hid-probe` written · ⏳ not tested |
 | **S4** | Mouse → right stick, keys → buttons (GTA VI) | ⬜ |
 | **S5** | Profiles, curves, hot-reload config | 🟡 engine + parser + unit tests done |
 | **S6** | Stability (1 h), packaging, autoload | ⬜ |
@@ -70,7 +70,8 @@ Nothing here is hardware-verified yet; unverified behaviour is labelled **NOT TE
 This project is deliberately boring where it matters: it runs in RAM, writes nothing to
 `/system*`, `app.db` or `/user/app`, patches no code, removes its virtual pad on exit, and ships no
 persistent installer. Worst realistic case is a kernel panic and a reboot. Full threat/rollback
-matrix: [`docs/SAFETY.md`](docs/SAFETY.md).
+matrix: [`docs/SAFETY.md`](docs/SAFETY.md). Runtime guards release a stuck button, send a
+neutral frame when the input link goes quiet, and re-register the pad if injection starts failing.
 
 ## Repository layout
 

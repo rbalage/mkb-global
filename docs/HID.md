@@ -51,13 +51,25 @@ fall back to "log raw reports and decode offline" for unknown devices. That is o
   accumulator handles that naturally.
 - Never block the inject loop on a USB read: separate threads, single-producer/single-consumer.
 
-## 5. Testing strategy without hardware
+## 5. Probing on hardware (`--hid-probe`)
+
+The payload can list and read allow-listed devices without touching anything else:
+
+```bash
+./mkb.elf --hid-probe 30      # 30 s of raw reports from allow-listed devices
+```
+
+It refuses to detach anything unless `usb.keyboard_vid_pid` / `usb.mouse_vid_pid` are set in
+`config.ini`. The first 20 reports are hex-dumped into `mkb.log`, so the descriptor can be
+decoded offline and turned into a fixture.
+
+## 6. Testing strategy without hardware
 
 1. Unit tests with captured hex reports (already in place).
 2. `--hid-probe` on hardware later: raw dump, then decode offline and add a fixture.
 3. A synthetic fixture for each supported device family, so regressions are caught in CI.
 
-## 6. What we do not do
+## 7. What we do not do
 
 - No driver replacement for the system's own devices.
 - No writes to device firmware.

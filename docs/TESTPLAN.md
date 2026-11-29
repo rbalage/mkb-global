@@ -39,8 +39,8 @@
 | | |
 |---|---|
 | Goal | the payload can read HID reports over ugen |
-| Steps | detach the device matching our VID:PID, claim, read, log raw bytes for 30 s |
-| Expected | raw report bytes on mouse motion / key press |
+| Steps | `--hid-probe 30` — lists ugen nodes, then reads raw reports from allow-listed devices |
+| Expected | `ugen devices: N` line + `report <hex>` lines while the device is used |
 | Evidence | log: VID:PID, endpoint, 10 report hex dumps |
 | Rollback | reattach + reboot if it fails |
 

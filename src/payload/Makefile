@@ -18,6 +18,8 @@ SRC  := main.c \
         $(ROOT)/config/config.c \
         $(ROOT)/mapping/mapping.c \
         $(ROOT)/input/hid.c \
+        $(ROOT)/input/usb.c \
+        $(ROOT)/mapping/guards.c \
         $(ROOT)/vpad/vpad.c
 
 CFLAGS := -Wall -Wextra -O2 -g -I$(ROOT)
