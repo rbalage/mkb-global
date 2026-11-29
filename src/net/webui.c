@@ -253,7 +253,7 @@ typedef struct {
 } cfg_spec_t;
 
 static const cfg_spec_t k_specs[] = {
-    { "mouse.sensitivity",    SPEC_FLOAT, 0.1, 10,    2.0 },
+    { "mouse.sensitivity",    SPEC_FLOAT, 0.1, 10,    6.0 },
     { "mouse.ads_multiplier", SPEC_FLOAT, 0.1, 1.0,  0.45 },
     { "mouse.curve",          SPEC_FLOAT, 1.0, 3.0,   1.0 },
     { "mouse.deadzone",       SPEC_FLOAT, 0.0, 8.0,   0.5 },

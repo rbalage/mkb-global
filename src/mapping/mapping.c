@@ -57,7 +57,7 @@ void mouse_cfg_defaults(mouse_cfg_t *cfg)
 {
     /* Velocity defaults. The payload injects at 125 Hz; these values were
      * tuned on hardware with the counts/ms model (see mouse_step_velocity). */
-    cfg->sensitivity = 2.0f;
+    cfg->sensitivity = 6.0f;
     cfg->ads_multiplier = 0.45f;
     cfg->curve = 1.0f;
     cfg->deadzone_counts = 0.5f;

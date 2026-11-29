@@ -9,7 +9,7 @@
     "name": "Any title"
   },
   "mouse": {
-    "sensitivity": 3.0,
+    "sensitivity": 6.0,
     "ads_multiplier": 0.45,
     "curve": 1.0,
     "deadzone": 0.5,

@@ -47,6 +47,7 @@
 #define MODE_PATH LOG_DIR "/mode"
 #define LOCK_PATH LOG_DIR "/lock"
 #define FRAME_MS 8 /* ~125 Hz injection */
+#define VEHICLE_MANUAL_MS 8000 /* manual V override before auto resumes */
 
 /* PS5 system notification (libkernel; no public header). Layout used by the
  * payload SDK and the VI-Patch payload. */
@@ -581,6 +582,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     bool prev_v = false;
     bool auto_vehicle = have_cfg ? cfg_bool(&file, "vehicle", "auto", true) : true;
     int auto_tick = 0;
+    long long manual_until_ms = 0;   /* temporary V override while auto is on */
 
     /* Absolute stick mode: hold a key and the mouse becomes an absolute
      * stick instead of a rate control. Mini-games (hotwiring, lockpicking,
@@ -689,8 +691,12 @@ static int mode_run(const char *config_path, const char *secs_arg)
         /* ---- automatic vehicle detection: read the published flag --------- */
         if (auto_vehicle && ++auto_tick >= 31) {   /* ~250 ms */
             auto_tick = 0;
+            if (manual_until_ms && now_ms >= manual_until_ms) {
+                manual_until_ms = 0;
+                log_info("run: manual vehicle override ended, auto resumes");
+            }
             uint8_t flag = 0;
-            if (gta6_watch_get(&flag) && flag != (uint8_t)vehicle_mode) {
+            if (!manual_until_ms && gta6_watch_get(&flag) && flag != (uint8_t)vehicle_mode) {
                 vehicle_mode = flag != 0;
                 msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
@@ -726,9 +732,13 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 vehicle_mode = !vehicle_mode;
                 msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
-                log_info("run: vehicle mode %s%s", vehicle_mode ? "ON" : "OFF",
-                         auto_vehicle ? " (auto disabled by manual toggle)" : "");
-                if (auto_vehicle) { auto_vehicle = false; gta6_watch_stop(); }
+                if (auto_vehicle) {
+                    manual_until_ms = now_ms + VEHICLE_MANUAL_MS;
+                    log_info("run: manual vehicle mode %s for %d s (auto resumes)",
+                             vehicle_mode ? "ON" : "OFF", VEHICLE_MANUAL_MS / 1000);
+                } else {
+                    log_info("run: vehicle mode %s", vehicle_mode ? "ON" : "OFF");
+                }
             }
             prev_v = v_now;
 
@@ -835,11 +845,14 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 in.left_x = (uint8_t)(128 + (right - left) * 100);
                 in.left_y = 128;
 
-                /* Mouse stays a camera in a vehicle. Clicks no longer map to
-                 * L1/R1: L1 is hold-to-loadout, R1 is drive-by shooting and
-                 * both felt like accidental weapon pulls while driving. */
+                /* Driver layout (GTA VI): L2/R2 are brake/throttle, so the
+                 * mouse uses the bumpers: LMB fires (R1), RMB aims/draws and
+                 * holds the weapon wheel (L1), middle opens the wheel (L1).
+                 * The old middle = L3 horn made the wheel unreachable. */
                 ads = false;
-                if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L3; /* middle = horn */
+                if (mouse_buttons & 0x01) buttons |= PAD_BUTTON_R1;
+                if (mouse_buttons & 0x02) buttons |= PAD_BUTTON_L1;
+                if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L1;
 
                 mouse_step_velocity(&acc, &cfg, false, (float)dt_ms, &msmooth, &in.right_x, &in.right_y);
             } else {

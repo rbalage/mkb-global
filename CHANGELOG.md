@@ -32,6 +32,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 - **Audit:** 500k randomized parser inputs under ASan/UBSan, CI fuzz target, report in
   `docs/AUDIT-2026-11-29.md`
 
+### Changed
+- **Default aim sensitivity 6.0** (was 2.0/3.0; the GTA VI profile no longer resets it to 3.0)
+- **Vehicle mouse mapping:** LMB = fire (R1), RMB = aim/draw (L1), middle = weapon wheel (L1).
+  Previously all three were ignored in a vehicle except middle = L3 horn
+- **Manual `V` is temporary:** with auto detection on, a manual toggle lasts 8 s and then auto
+  resumes; it no longer disables auto for the whole session (which left the payload in vehicle
+  mode on foot)
+
 ### Added
 - **Binding profiles as data**: nested JSON parser, schema-1 validation, a
   `/data/mkb/bindings/<id>.json` store, `GET /api/bindings`, `GET/PUT/DELETE
