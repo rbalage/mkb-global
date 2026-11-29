@@ -269,71 +269,71 @@ static const char *const k_mb_field_names[] = {
     "left", "right", "middle", "side1", "side2", NULL
 };
 
-int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
+static int binding_parse_doc(const char *text, binding_t *out, char *err,
+                             size_t errlen, jt_doc_t *doc)
 {
     if (!text || !out) return -1;
     if (err && errlen) err[0] = '\0';
 
-    jt_doc_t doc;
-    if (jt_parse(&doc, text) != 0)
-        return fail(err, errlen, "json", doc.error ? doc.error : "parse error");
+    if (jt_parse(doc, text) != 0)
+        return fail(err, errlen, "json", doc->error ? doc->error : "parse error");
 
-    int root = doc.root;
-    if (want_obj(&doc, root, "profile", err, errlen) != 0) return -1;
-    if (check_keys(&doc, root, k_top_fields, "profile", err, errlen) != 0) return -1;
+    int root = doc->root;
+    if (want_obj(doc, root, "profile", err, errlen) != 0) return -1;
+    if (check_keys(doc, root, k_top_fields, "profile", err, errlen) != 0) return -1;
 
     binding_defaults(out);
 
     /* schema */
-    int n = jt_get(&doc, root, "schema");
+    int n = jt_get(doc, root, "schema");
     if (n < 0) return fail(err, errlen, "schema", "missing");
-    if (jt_type(&doc, n) != JT_NUM || (int)jt_num(&doc, n) != 1)
+    if (jt_type(doc, n) != JT_NUM || (int)jt_num(doc, n) != 1)
         return fail(err, errlen, "schema", "must be 1");
 
     /* id */
-    n = jt_get(&doc, root, "id");
+    n = jt_get(doc, root, "id");
     if (n < 0) return fail(err, errlen, "id", "missing");
     const char *s = NULL;
-    if (want_str(&doc, n, "id", sizeof(out->id), &s, err, errlen) != 0) return -1;
+    if (want_str(doc, n, "id", sizeof(out->id), &s, err, errlen) != 0) return -1;
     if (!binding_id_valid(s)) return fail(err, errlen, "id", "invalid format");
     snprintf(out->id, sizeof(out->id), "%s", s);
 
     /* name */
-    n = jt_get(&doc, root, "name");
+    n = jt_get(doc, root, "name");
     if (n < 0) return fail(err, errlen, "name", "missing");
-    if (want_str(&doc, n, "name", sizeof(out->name), &s, err, errlen) != 0) return -1;
+    if (want_str(doc, n, "name", sizeof(out->name), &s, err, errlen) != 0) return -1;
     snprintf(out->name, sizeof(out->name), "%s", s);
 
-    n = jt_get(&doc, root, "author");
+    n = jt_get(doc, root, "author");
     if (n >= 0) {
-        if (want_str(&doc, n, "author", sizeof(out->author), &s, err, errlen) != 0) return -1;
+        if (want_str(doc, n, "author", sizeof(out->author), &s, err, errlen) != 0) return -1;
         snprintf(out->author, sizeof(out->author), "%s", s);
     }
 
-    n = jt_get(&doc, root, "description");
+    n = jt_get(doc, root, "description");
     if (n >= 0) {
         const char *d = NULL;
-        if (want_str(&doc, n, "description", 400, &d, err, errlen) != 0) return -1;
+        if (want_str(doc, n, "description", 400, &d, err, errlen) != 0) return -1;
     }
 
-    n = jt_get(&doc, root, "tags");
+    n = jt_get(doc, root, "tags");
     if (n >= 0) {
-        if (jt_type(&doc, n) != JT_ARR) return fail(err, errlen, "tags", "expected an array");
-        if (jt_len(&doc, n) > 8) return fail(err, errlen, "tags", "too many tags (max 8)");
-        for (size_t i = 0; i < jt_len(&doc, n); i++) {
+        if (jt_type(doc, n) != JT_ARR) return fail(err, errlen, "tags", "expected an array");
+        if (jt_len(doc, n) > 8) return fail(err, errlen, "tags", "too many tags (max 8)");
+        for (size_t i = 0; i < jt_len(doc, n); i++) {
             const char *t = NULL;
-            if (want_str(&doc, jt_at(&doc, n, i), "tags[]", 25, &t, err, errlen) != 0) return -1;
+            if (want_str(doc, jt_at(doc, n, i), "tags[]", 25, &t, err, errlen) != 0) return -1;
         }
     }
 
     /* game.title_id */
-    n = jt_get(&doc, root, "game");
+    n = jt_get(doc, root, "game");
     if (n >= 0) {
-        if (want_obj(&doc, n, "game", err, errlen) != 0) return -1;
-        if (check_keys(&doc, n, k_game_fields, "game", err, errlen) != 0) return -1;
-        int t = jt_get(&doc, n, "title_id");
+        if (want_obj(doc, n, "game", err, errlen) != 0) return -1;
+        if (check_keys(doc, n, k_game_fields, "game", err, errlen) != 0) return -1;
+        int t = jt_get(doc, n, "title_id");
         if (t >= 0) {
-            if (want_str(&doc, t, "game.title_id", sizeof(out->title_id), &s, err, errlen) != 0)
+            if (want_str(doc, t, "game.title_id", sizeof(out->title_id), &s, err, errlen) != 0)
                 return -1;
             if (!(s[0] == '*' && s[1] == '\0')) {
                 size_t len = strlen(s);
@@ -346,20 +346,20 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
             out->has_title = true;
         }
 
-        int gname = jt_get(&doc, n, "name");
+        int gname = jt_get(doc, n, "name");
         if (gname >= 0) {
             const char *gn = NULL;
-            if (want_str(&doc, gname, "game.name", 121, &gn, err, errlen) != 0) return -1;
+            if (want_str(doc, gname, "game.name", 121, &gn, err, errlen) != 0) return -1;
         }
-        int versions = jt_get(&doc, n, "versions");
+        int versions = jt_get(doc, n, "versions");
         if (versions >= 0) {
-            if (jt_type(&doc, versions) != JT_ARR)
+            if (jt_type(doc, versions) != JT_ARR)
                 return fail(err, errlen, "game.versions", "expected an array");
-            if (jt_len(&doc, versions) > 16)
+            if (jt_len(doc, versions) > 16)
                 return fail(err, errlen, "game.versions", "too many entries");
-            for (size_t vi = 0; vi < jt_len(&doc, versions); vi++) {
+            for (size_t vi = 0; vi < jt_len(doc, versions); vi++) {
                 const char *v = NULL;
-                if (want_str(&doc, jt_at(&doc, versions, vi), "game.versions[]", 33,
+                if (want_str(doc, jt_at(doc, versions, vi), "game.versions[]", 33,
                              &v, err, errlen) != 0)
                     return -1;
             }
@@ -367,69 +367,69 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
     }
 
     /* mouse */
-    n = jt_get(&doc, root, "mouse");
+    n = jt_get(doc, root, "mouse");
     if (n >= 0) {
-        if (want_obj(&doc, n, "mouse", err, errlen) != 0) return -1;
-        if (check_keys(&doc, n, k_mouse_fields, "mouse", err, errlen) != 0) return -1;
+        if (want_obj(doc, n, "mouse", err, errlen) != 0) return -1;
+        if (check_keys(doc, n, k_mouse_fields, "mouse", err, errlen) != 0) return -1;
         double v;
         int f;
-        if ((f = jt_get(&doc, n, "sensitivity")) >= 0) {
-            if (want_num(&doc, f, "mouse.sensitivity", 0.1, 10, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "sensitivity")) >= 0) {
+            if (want_num(doc, f, "mouse.sensitivity", 0.1, 10, &v, err, errlen)) return -1;
             out->mouse.sensitivity = (float)v;
         }
-        if ((f = jt_get(&doc, n, "ads_multiplier")) >= 0) {
-            if (want_num(&doc, f, "mouse.ads_multiplier", 0.1, 1, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "ads_multiplier")) >= 0) {
+            if (want_num(doc, f, "mouse.ads_multiplier", 0.1, 1, &v, err, errlen)) return -1;
             out->mouse.ads_multiplier = (float)v;
         }
-        if ((f = jt_get(&doc, n, "curve")) >= 0) {
-            if (want_num(&doc, f, "mouse.curve", 1, 3, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "curve")) >= 0) {
+            if (want_num(doc, f, "mouse.curve", 1, 3, &v, err, errlen)) return -1;
             out->mouse.curve = (float)v;
         }
-        if ((f = jt_get(&doc, n, "deadzone")) >= 0) {
-            if (want_num(&doc, f, "mouse.deadzone", 0, 8, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "deadzone")) >= 0) {
+            if (want_num(doc, f, "mouse.deadzone", 0, 8, &v, err, errlen)) return -1;
             out->mouse.deadzone_counts = (float)v;
         }
-        if ((f = jt_get(&doc, n, "max_step")) >= 0) {
-            if (want_num(&doc, f, "mouse.max_step", 1, 127, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "max_step")) >= 0) {
+            if (want_num(doc, f, "mouse.max_step", 1, 127, &v, err, errlen)) return -1;
             out->mouse.max_step = (float)v;
         }
-        if ((f = jt_get(&doc, n, "y_ratio")) >= 0) {
-            if (want_num(&doc, f, "mouse.y_ratio", 20, 300, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "y_ratio")) >= 0) {
+            if (want_num(doc, f, "mouse.y_ratio", 20, 300, &v, err, errlen)) return -1;
             out->mouse.y_ratio = (float)v;
         }
-        if ((f = jt_get(&doc, n, "smoothing")) >= 0) {
-            if (want_num(&doc, f, "mouse.smoothing", 0, 1, &v, err, errlen)) return -1;
+        if ((f = jt_get(doc, n, "smoothing")) >= 0) {
+            if (want_num(doc, f, "mouse.smoothing", 0, 1, &v, err, errlen)) return -1;
             out->mouse.smoothing = (float)v;
         }
-        if ((f = jt_get(&doc, n, "invert_y")) >= 0) {
-            if (jt_type(&doc, f) != JT_BOOL)
+        if ((f = jt_get(doc, n, "invert_y")) >= 0) {
+            if (jt_type(doc, f) != JT_BOOL)
                 return fail(err, errlen, "mouse.invert_y", "expected a boolean");
-            out->mouse.invert_y = jt_bool(&doc, f);
+            out->mouse.invert_y = jt_bool(doc, f);
         }
         out->has_mouse = true;
     }
 
     /* keys */
-    n = jt_get(&doc, root, "keys");
+    n = jt_get(doc, root, "keys");
     if (n < 0) return fail(err, errlen, "keys", "missing");
-    if (jt_type(&doc, n) != JT_ARR) return fail(err, errlen, "keys", "expected an array");
-    if (jt_len(&doc, n) > BINDING_MAX_KEYS)
+    if (jt_type(doc, n) != JT_ARR) return fail(err, errlen, "keys", "expected an array");
+    if (jt_len(doc, n) > BINDING_MAX_KEYS)
         return fail(err, errlen, "keys", "too many entries (max 32)");
 
     out->key_count = 0;
-    for (size_t i = 0; i < jt_len(&doc, n); i++) {
-        int item = jt_at(&doc, n, i);
+    for (size_t i = 0; i < jt_len(doc, n); i++) {
+        int item = jt_at(doc, n, i);
         if (item < 0) return fail(err, errlen, "keys", "invalid entry");
-        if (want_obj(&doc, item, "keys[]", err, errlen) != 0) return -1;
-        if (check_keys(&doc, item, k_key_fields, "keys[]", err, errlen) != 0) return -1;
+        if (want_obj(doc, item, "keys[]", err, errlen) != 0) return -1;
+        if (check_keys(doc, item, k_key_fields, "keys[]", err, errlen) != 0) return -1;
 
-        int k = jt_get(&doc, item, "key");
-        int b = jt_get(&doc, item, "button");
+        int k = jt_get(doc, item, "key");
+        int b = jt_get(doc, item, "button");
         if (k < 0 || b < 0) return fail(err, errlen, "keys[]", "key and button are required");
 
         const char *ks = NULL, *bs = NULL;
-        if (want_str(&doc, k, "keys[].key", 32, &ks, err, errlen) != 0) return -1;
-        if (want_str(&doc, b, "keys[].button", 32, &bs, err, errlen) != 0) return -1;
+        if (want_str(doc, k, "keys[].key", 32, &ks, err, errlen) != 0) return -1;
+        if (want_str(doc, b, "keys[].button", 32, &bs, err, errlen) != 0) return -1;
 
         int usage = binding_key_usage(ks);
         if (usage < 0) return fail(err, errlen, "keys[].key", "unknown HID usage");
@@ -441,10 +441,10 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
                 return fail(err, errlen, "keys[].key", "duplicate HID usage");
         }
 
-        int note = jt_get(&doc, item, "note");
+        int note = jt_get(doc, item, "note");
         if (note >= 0) {
             const char *nt = NULL;
-            if (want_str(&doc, note, "keys[].note", 81, &nt, err, errlen) != 0) return -1;
+            if (want_str(doc, note, "keys[].note", 81, &nt, err, errlen) != 0) return -1;
         }
 
         out->keys[out->key_count].usage = (uint8_t)usage;
@@ -453,58 +453,58 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
     }
 
     /* modifiers */
-    n = jt_get(&doc, root, "modifiers");
+    n = jt_get(doc, root, "modifiers");
     if (n >= 0) {
-        if (want_obj(&doc, n, "modifiers", err, errlen) != 0) return -1;
-        if (check_keys(&doc, n, k_mod_fields, "modifiers", err, errlen) != 0) return -1;
+        if (want_obj(doc, n, "modifiers", err, errlen) != 0) return -1;
+        if (check_keys(doc, n, k_mod_fields, "modifiers", err, errlen) != 0) return -1;
         int m;
         const char *ms = NULL;
-        if ((m = jt_get(&doc, n, "shift")) >= 0) {
-            if (want_str(&doc, m, "modifiers.shift", 32, &ms, err, errlen)) return -1;
+        if ((m = jt_get(doc, n, "shift")) >= 0) {
+            if (want_str(doc, m, "modifiers.shift", 32, &ms, err, errlen)) return -1;
             out->mod_shift = binding_button_mask(ms);
             if (!out->mod_shift) return fail(err, errlen, "modifiers.shift", "unknown button");
         }
-        if ((m = jt_get(&doc, n, "ctrl")) >= 0) {
-            if (want_str(&doc, m, "modifiers.ctrl", 32, &ms, err, errlen)) return -1;
+        if ((m = jt_get(doc, n, "ctrl")) >= 0) {
+            if (want_str(doc, m, "modifiers.ctrl", 32, &ms, err, errlen)) return -1;
             out->mod_ctrl = binding_button_mask(ms);
             if (!out->mod_ctrl) return fail(err, errlen, "modifiers.ctrl", "unknown button");
         }
-        if ((m = jt_get(&doc, n, "alt")) >= 0) {
-            if (want_str(&doc, m, "modifiers.alt", 32, &ms, err, errlen)) return -1;
+        if ((m = jt_get(doc, n, "alt")) >= 0) {
+            if (want_str(doc, m, "modifiers.alt", 32, &ms, err, errlen)) return -1;
             out->mod_alt = binding_button_mask(ms);
             if (!out->mod_alt) return fail(err, errlen, "modifiers.alt", "unknown button");
         }
     }
 
     /* mouse_buttons */
-    n = jt_get(&doc, root, "mouse_buttons");
+    n = jt_get(doc, root, "mouse_buttons");
     if (n >= 0) {
-        if (want_obj(&doc, n, "mouse_buttons", err, errlen) != 0) return -1;
-        if (check_keys(&doc, n, k_mb_field_names, "mouse_buttons", err, errlen) != 0) return -1;
+        if (want_obj(doc, n, "mouse_buttons", err, errlen) != 0) return -1;
+        if (check_keys(doc, n, k_mb_field_names, "mouse_buttons", err, errlen) != 0) return -1;
 
         for (int i = 0; i < BINDING_MOUSE_BUTTONS; i++) {
-            int m = jt_get(&doc, n, k_mb_names[i]);
+            int m = jt_get(doc, n, k_mb_names[i]);
             if (m < 0) continue;
 
             char field[48];
             snprintf(field, sizeof(field), "mouse_buttons.%s", k_mb_names[i]);
-            if (want_obj(&doc, m, field, err, errlen) != 0) return -1;
-            if (check_keys(&doc, m, k_mb_fields, field, err, errlen) != 0) return -1;
+            if (want_obj(doc, m, field, err, errlen) != 0) return -1;
+            if (check_keys(doc, m, k_mb_fields, field, err, errlen) != 0) return -1;
 
-            int p = jt_get(&doc, m, "pad");
+            int p = jt_get(doc, m, "pad");
             if (p < 0) return fail(err, errlen, field, "pad is required");
             const char *ps = NULL;
-            if (want_str(&doc, p, "pad", 32, &ps, err, errlen) != 0) return -1;
+            if (want_str(doc, p, "pad", 32, &ps, err, errlen) != 0) return -1;
             uint32_t mask = binding_button_mask(ps);
             if (!mask) return fail(err, errlen, field, "unknown pad button");
 
             uint8_t analog = 0;
-            int a = jt_get(&doc, m, "analog");
+            int a = jt_get(doc, m, "analog");
             if (a >= 0) {
                 double v;
                 char af[64];
                 snprintf(af, sizeof(af), "%s.analog", field);
-                if (want_num(&doc, a, af, 0, 255, &v, err, errlen) != 0) return -1;
+                if (want_num(doc, a, af, 0, 255, &v, err, errlen) != 0) return -1;
                 analog = (uint8_t)v;
             }
             out->mb[i].pad = mask;
@@ -513,20 +513,20 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
     }
 
     /* vehicle */
-    n = jt_get(&doc, root, "vehicle");
+    n = jt_get(doc, root, "vehicle");
     if (n >= 0) {
-        if (want_obj(&doc, n, "vehicle", err, errlen) != 0) return -1;
-        if (check_keys(&doc, n, k_vehicle_fields, "vehicle", err, errlen) != 0) return -1;
+        if (want_obj(doc, n, "vehicle", err, errlen) != 0) return -1;
+        if (check_keys(doc, n, k_vehicle_fields, "vehicle", err, errlen) != 0) return -1;
         static const char *const names[4] = { "throttle", "brake", "steer_left", "steer_right" };
         uint8_t *dst[4] = { &out->vehicle.throttle, &out->vehicle.brake,
                             &out->vehicle.steer_left, &out->vehicle.steer_right };
         for (int i = 0; i < 4; i++) {
-            int f = jt_get(&doc, n, names[i]);
+            int f = jt_get(doc, n, names[i]);
             if (f < 0) continue;
             char field[48];
             snprintf(field, sizeof(field), "vehicle.%s", names[i]);
             const char *v = NULL;
-            if (want_str(&doc, f, field, 32, &v, err, errlen) != 0) return -1;
+            if (want_str(doc, f, field, 32, &v, err, errlen) != 0) return -1;
             int usage = binding_key_usage(v);
             if (usage < 0) return fail(err, errlen, field, "unknown HID usage");
             *dst[i] = (uint8_t)usage;
@@ -534,6 +534,18 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
     }
 
     return 0;
+}
+
+/* Parses on the heap: the jt_doc_t arena is ~32 KB and the payload threads have
+ * small stacks (the HTTP handler overflowed one on hardware). */
+int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
+{
+    if (!text || !out) return -1;
+    jt_doc_t *doc = malloc(sizeof(*doc));
+    if (!doc) return fail(err, errlen, "json", "out of memory");
+    int rc = binding_parse_doc(text, out, err, errlen, doc);
+    free(doc);
+    return rc;
 }
 
 /* ---- file store --------------------------------------------------------- */
