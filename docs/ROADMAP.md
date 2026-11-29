@@ -50,6 +50,12 @@
       - approach B: infer from game output (trigger effects / haptics) if exposed to a virtual pad
       - acceptance: no key press needed when entering or leaving a vehicle; `V` remains as fallback
       - verified on hardware; tracked in [#5](https://github.com/rbalage/mkb-global/issues/5)
+- [ ] **Pause / map layer** — switch to a menu layer automatically (WASD / d-pad navigation) when
+      the game pauses or the map opens, instead of staying in the on-foot layer
+      (community request, see feedback table below)
+- [ ] **Raw 1:1 aim (research)** — optional path that drives the game camera yaw/pitch directly
+      instead of the right stick, removing stick dead-zone and acceleration. Prior art:
+      [soldsawn/ps5-gta6-rawaim](https://github.com/soldsawn/ps5-gta6-rawaim)
 - [ ] Latency instrumentation and a published measurement method
 
 ## v1.0 — in-game overlay menu
@@ -71,9 +77,21 @@ deliberately last, and gated behind the web UI plus a rollback switch.
 - [ ] PS4 title support on PS5
 - [ ] Localisation of the docs (HU first, then DE/ES)
 
+## Community feedback
+
+Source: the v0.2.0 announcement thread on r/PS5_Jailbreak (2026-11-29).
+
+| Request / comment | Author | Decision |
+|---|---|---|
+| Raw 1:1 mouse aim without stick dead-zone/acceleration | u/Secret_Ad7968 | research in v0.5 (above) |
+| Automatic on-foot / vehicle / pause-map layer switching | u/Secret_Ad7968 | vehicle shipped in v0.3.0; pause/map planned in v0.5 |
+| "Can I play COD online?" | u/Mysterious-Pay-517 | **No** — online/competitive use is out of scope (ban risk) |
+| Aiming with a mouse instead of a controller | u/FrizzIeFry | core use case, no action |
+
 ## Explicitly out of scope
 
 - Patching games or system modules
+- Online or competitive play, including requests to use it in shooters such as COD
 - Firmware modification, NAND/syscon writes
 - Online or competitive use
 - Hardware adapters
