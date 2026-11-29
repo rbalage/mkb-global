@@ -14,6 +14,9 @@ jobs:
       - name: Run pure-C module tests
         run: make -C tests/host clean test
 
+      - name: Run tests under ASan + UBSan
+        run: make -C tests/host clean test SAN=1
+
   payloads:
     name: build payloads
     runs-on: ubuntu-24.04

@@ -1,15 +1,22 @@
 # Host unit tests (no console, no SDK). Runs on macOS and Linux CI.
 #
-#   make -C tests/host test
+#   make -C tests/host test          # plain
+#   make -C tests/host clean test SAN=1   # with ASan + UBSan
 #
-# These cover the pure modules: mapping, HID decoders, config parser.
+# These cover the pure modules: mapping, guards, HID decoders, config parser.
 # Hardware-facing code (vpad, ugen) is not host-testable by design.
 
-CC      ?= cc
-CFLAGS  := -std=c11 -Wall -Wextra -Werror -O2 -I../../src
+CC     ?= cc
+SAN    ?=
+CFLAGS := -std=c11 -Wall -Wextra -Werror -O2 -I../../src
 LDFLAGS :=
 
-TESTS := test_mapping test_hid test_config test_guards
+ifeq ($(SAN),1)
+  CFLAGS  += -g -fsanitize=address,undefined -fno-omit-frame-pointer
+  LDFLAGS += -fsanitize=address,undefined
+endif
+
+TESTS := test_mapping test_hid test_config test_guards test_robust
 
 all: $(TESTS)
 
@@ -23,6 +30,9 @@ test_config: test_config.c ../../src/config/config.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test_guards: test_guards.c ../../src/mapping/guards.c
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+test_robust: test_robust.c ../../src/input/hid.c ../../src/config/config.c
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
 test: $(TESTS)

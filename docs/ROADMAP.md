@@ -20,6 +20,7 @@
 | Safety guards (stuck key, link loss, pad loss) | prevents stuck input | ✅ written + unit tests |
 | USB layer (`ugen` enum, detach/claim/read) | **the** input transport | ✅ written, NOT TESTED |
 | Frame loop (60 Hz inject + reader thread) | real end-to-end | ⬜ can be written, cannot be validated |
+| Robustness sweep (random reports, random configs) under ASan/UBSan | catches malformed input early | ✅ |
 | Latency instrumentation | later tuning | ⬜ |
 | Log rotation + crash breadcrumbs | field debugging | ⬜ |
 
