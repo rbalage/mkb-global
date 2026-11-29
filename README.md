@@ -127,6 +127,7 @@ make -C src/probe
 | [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone-by-milestone test plan |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
 | [docs/REVIEW-2026-11-29.md](docs/REVIEW-2026-11-29.md) | code review findings and known limitations |
+| [docs/FIRST-RUN.md](docs/FIRST-RUN.md) | step-by-step first hardware session |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | build, style, PR rules |
 
 ## Tests
