@@ -296,7 +296,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     else apply_mouse_profile(&cfg, NULL, NULL);
 
     usb_dev_t devs[USB_MAX_DEVICES];
-    usb_dev_t kbd_dev, ms_dev;   /* owned copies of the opened devices */
+    static usb_dev_t kbd_dev, ms_dev;   /* owned copies of the opened devices */
     usb_dev_t *kbd = NULL, *ms = NULL;
 
     /* After a previous run the dongles may re-enumerate; retry each one. */
@@ -322,8 +322,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
     }
 
     if (!kbd && !ms) {
-        log_err("run: no allow-listed device found — replug the dongles and retry");
-        return 1;
+        log_warn("run: no allow-listed device yet — waiting for a hot-plug");
     }
     if (!kbd) log_warn("run: keyboard not found, continuing with the mouse only");
     if (!ms)  log_warn("run: mouse not found, continuing with the keyboard only");
@@ -515,6 +514,30 @@ static int mode_run(const char *config_path, const char *secs_arg)
                     break;
                 }
                 fclose(mf);
+            }
+
+            if (!kbd || !ms) {
+                usb_dev_t scan[USB_MAX_DEVICES];
+                int n = usb_scan(scan, USB_MAX_DEVICES);
+                for (int i = 0; i < n && (!kbd || !ms); i++) {
+                    if (!kbd && kbspec && usb_vidpid_matches(kbspec, scan[i].vid, scan[i].pid)) {
+                        if (usb_open(&scan[i]) == 0) {
+                            kbd_dev = scan[i];
+                            kbd = &kbd_dev;
+                            log_info("run: keyboard connected (%s)", kbd->name);
+                            state_set_devices(true, ms != NULL, kbd->name, ms ? ms->name : "");
+                        }
+                        continue;
+                    }
+                    if (!ms && mspec && usb_vidpid_matches(mspec, scan[i].vid, scan[i].pid)) {
+                        if (usb_open(&scan[i]) == 0) {
+                            ms_dev = scan[i];
+                            ms = &ms_dev;
+                            log_info("run: mouse connected (%s)", ms->name);
+                            state_set_devices(kbd != NULL, true, kbd ? kbd->name : "", ms->name);
+                        }
+                    }
+                }
             }
 
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
