@@ -70,6 +70,15 @@ and the left stick mirrors it; release recentres. A noise gate plus a settle loc
 position after 160 ms so hand tremor cannot break the contact, and the arrow keys nudge it in
 exact steps. See `docs/GTA6.md`.
 
+## Faster game restarts (testing)
+
+The console also runs **VI-Patch v1.7** (`ZiZc3/VI-Patch`, GPL-3.0) from
+`/data/pldmgr/payloads/local/vi-patch/`; config in `/data/vi-patch/vipatch.txt`, log in
+`/data/vi-patch/payload.log`. It must be started **before** GTA VI (it waits for the process and
+patches at launch). Enabled here: skip intro logos, 60 FPS, 1080p, first person, weather fix,
+close-game fix. Memory only — a reboot clears everything. Start order after a reboot:
+**VI-Patch → mkb-global → GTA VI**.
+
 ## Next step
 
 v0.3 W3: `/api/bindings` (list/save JSON profiles, schema validation), then W4: key capture
