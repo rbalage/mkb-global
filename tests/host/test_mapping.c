@@ -288,6 +288,30 @@ static int test_hold(void)
     return 0;
 }
 
+static int test_extreme(void)
+{
+    mouse_cfg_t cfg;
+    mouse_cfg_defaults(&cfg);
+    cfg.smoothing = 0.0f;
+
+    uint8_t x = 128, y = 128;
+    mouse_smooth_t st = { 0 };
+    mouse_acc_t a = { .ax = 3.0e8f, .ay = -2.0e8f };
+    mouse_step_velocity(&a, &cfg, false, 0.001f, &st, &x, &y);
+    int dx = (int)x - 128, dy = (int)y - 128;
+    CHECK(dx != 0 || dy != 0);
+    CHECK(dx * dx + dy * dy <= 128 * 128);
+
+    mouse_hold_t h = { 0 };
+    mouse_hold_cfg_t hc;
+    mouse_hold_defaults(&hc);
+    mouse_acc_t big = { .ax = 3.0e8f, .ay = 3.0e8f };
+    mouse_step_hold(&big, &cfg, &hc, 8.0f, true, &h, &x, &y);
+    dx = (int)x - 128; dy = (int)y - 128;
+    CHECK(dx * dx + dy * dy <= 128 * 128);
+    return 0;
+}
+
 int main(void)
 {
     if (test_defaults()) return 1;
@@ -302,6 +326,7 @@ int main(void)
     if (test_smoothing()) return 1;
     if (test_velocity()) return 1;
     if (test_hold()) return 1;
+    if (test_extreme()) return 1;
     printf("test_mapping: OK\n");
     return 0;
 }

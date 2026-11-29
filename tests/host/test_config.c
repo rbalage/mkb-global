@@ -3,7 +3,10 @@
  * License: GPL-3.0-or-later
  */
 #include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
+#include <utime.h>
 
 #include "config/config.h"
 
@@ -50,11 +53,42 @@ static int test_fallbacks(void)
     return 0;
 }
 
+static int test_same_second_edit(void)
+{
+    const char *path = "/tmp/mkb-config-hash.ini";
+    FILE *fp = fopen(path, "w");
+    CHECK(fp != NULL);
+    fputs("[mouse]\nsensitivity = 0.5\n", fp);
+    fclose(fp);
+
+    cfg_t cfg;
+    CHECK(cfg_load(&cfg, path) == 0);
+    CHECK(!cfg_reload_if_changed(&cfg, path));
+
+    struct stat st;
+    CHECK(stat(path, &st) == 0);
+
+    /* same size, same mtime: only a content hash can notice this */
+    fp = fopen(path, "w");
+    CHECK(fp != NULL);
+    fputs("[mouse]\nsensitivity = 0.6\n", fp);
+    fclose(fp);
+    struct utimbuf ub = { .actime = st.st_atime, .modtime = st.st_mtime };
+    CHECK(utime(path, &ub) == 0);
+
+    CHECK(cfg_reload_if_changed(&cfg, path));
+    CHECK(cfg_float(&cfg, "mouse", "sensitivity", 0.0f) > 0.59f);
+
+    unlink(path);
+    return 0;
+}
+
 int main(void)
 {
     if (test_load_and_get()) return 1;
     if (test_fallbacks()) return 1;
     unlink(PATH);
+    if (test_same_second_edit()) return 1;
     printf("test_config: OK\n");
     return 0;
 }

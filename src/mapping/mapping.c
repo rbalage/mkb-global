@@ -20,6 +20,31 @@ static float shape(float x, float curve)
     return clampf(y, -1.0f, 1.0f);
 }
 
+/* Squared magnitude for the integer sqrt, clamped so an extreme accumulator
+ * can never be cast out of range (float→uint32 conversion of huge values is
+ * undefined behaviour). */
+/* Keeps the direction while bringing an absurdly large vector back into the
+ * range where the integer sqrt and float maths stay exact enough. */
+static void normalise_huge(float *x, float *y)
+{
+    float ax = *x < 0 ? -*x : *x;
+    float ay = *y < 0 ? -*y : *y;
+    float big = ax > ay ? ax : ay;
+    if (big > 1.0e6f) {
+        float div = big / 30000.0f;   /* diagonal squared stays inside uint32 */
+        *x /= div;
+        *y /= div;
+    }
+}
+
+static uint32_t mag2_clamped(float x, float y)
+{
+    double m2 = (double)x * (double)x + (double)y * (double)y;
+    if (m2 > 4294967295.0) return 4294967295u;
+    if (m2 < 1.0) return 1u;
+    return (uint32_t)m2;
+}
+
 static int8_t round_i8(float v)
 {
     float r = v >= 0.0f ? v + 0.5f : v - 0.5f;
@@ -30,8 +55,8 @@ static int8_t round_i8(float v)
 
 void mouse_cfg_defaults(mouse_cfg_t *cfg)
 {
-    /* Rate control: stick deflection = mouse delta * sensitivity.
-     * 1 count ≈ 2 stick units feels close to a PC mouse at 60 fps. */
+    /* Velocity defaults. The payload injects at 125 Hz; these values were
+     * tuned on hardware with the counts/ms model (see mouse_step_velocity). */
     cfg->sensitivity = 2.0f;
     cfg->ads_multiplier = 0.45f;
     cfg->curve = 1.0f;
@@ -228,8 +253,8 @@ void mouse_step_velocity(mouse_acc_t *acc, const mouse_cfg_t *cfg, bool ads,
     float sy = vy * scale;
 
     /* radial magnitude, dead-zone lift and optional low-speed curve */
-    uint32_t m2 = (uint32_t)(sx * sx + sy * sy);
-    float m = (float)isqrt32(m2);
+    normalise_huge(&sx, &sy);
+    float m = (float)isqrt32(mag2_clamped(sx, sy));
     if (m < 1.0f) m = 1.0f;
 
     float dz = clampf(cfg->deadzone_counts, 0.0f, 40.0f);
@@ -332,7 +357,8 @@ void mouse_step_hold(mouse_acc_t *acc, const mouse_cfg_t *cfg,
         float lim = clampf(hc->max_units, 8.0f, 127.0f);
         float m2 = h->x * h->x + h->y * h->y;
         if (m2 > lim * lim) {
-            float m = (float)isqrt32((uint32_t)m2);
+            normalise_huge(&h->x, &h->y);
+            float m = (float)isqrt32(mag2_clamped(h->x, h->y));
             if (m < 1.0f) m = 1.0f;
             h->x = h->x / m * lim;
             h->y = h->y / m * lim;
@@ -355,7 +381,8 @@ void mouse_hold_nudge(mouse_hold_t *h, const mouse_hold_cfg_t *hc,
     float lim = clampf(hc->max_units, 8.0f, 127.0f);
     float m2 = h->x * h->x + h->y * h->y;
     if (m2 > lim * lim) {
-        float m = (float)isqrt32((uint32_t)m2);
+        normalise_huge(&h->x, &h->y);
+        float m = (float)isqrt32(mag2_clamped(h->x, h->y));
         if (m < 1.0f) m = 1.0f;
         h->x = h->x / m * lim;
         h->y = h->y / m * lim;

@@ -66,27 +66,46 @@ size_t http_json_escape(char *out, size_t cap, const char *in)
     return o;
 }
 
-static const char *find_header(const char *head, const char *name, char *out, size_t cap)
+/* Header lookup limited to the request head: body bytes must never be
+ * interpreted as headers. */
+static const char *find_header(const char *head, size_t head_len, const char *name,
+                               char *out, size_t cap)
 {
     size_t nlen = strlen(name);
-    const char *line = head;
+    size_t pos = 0;
+    const char *end = head + head_len;
 
-    while (line && *line) {
-        const char *eol = strstr(line, "\r\n");
-        size_t len = eol ? (size_t)(eol - line) : strlen(line);
+    while (pos < head_len) {
+        const char *line = head + pos;
+        const char *eol = NULL;
+        for (const char *q = line; q + 1 < end; q++) {
+            if (q[0] == '\r' && q[1] == '\n') { eol = q; break; }
+        }
+        size_t len = eol ? (size_t)(eol - line) : (size_t)(end - line);
 
         if (len > nlen && strncasecmp(line, name, nlen) == 0 && line[nlen] == ':') {
             const char *v = line + nlen + 1;
-            while (*v == ' ' || *v == '\t') v++;
+            while (v < line + len && (*v == ' ' || *v == '\t')) v++;
             size_t vlen = len - (size_t)(v - line);
             if (vlen >= cap) vlen = cap - 1;
             memcpy(out, v, vlen);
             out[vlen] = '\0';
             return out;
         }
-        line = eol ? eol + 2 : NULL;
+        if (!eol) break;
+        pos = (size_t)(eol - head) + 2;
     }
     return NULL;
+}
+
+/* Compares the API token without leaking the length through timing. */
+static int token_eq(const char *a, const char *b)
+{
+    size_t la = strlen(a), lb = strlen(b);
+    unsigned char d = (unsigned char)((la ^ lb) & 0xff);
+    for (size_t i = 0; i < la; i++)
+        d |= (unsigned char)(a[i] ^ (i < lb ? b[i] : 0));
+    return d == 0;
 }
 
 int http_parse_request(const char *buf, size_t len, http_request_t *out)
@@ -98,14 +117,14 @@ int http_parse_request(const char *buf, size_t len, http_request_t *out)
     if (!head_end) return -1;
     size_t head_len = (size_t)(head_end - buf) + 4;
 
-    const char *sp1 = memchr(buf, ' ', len);
+    const char *sp1 = memchr(buf, ' ', head_len);
     if (!sp1) return -1;
     size_t mlen = (size_t)(sp1 - buf);
     if (mlen == 0 || mlen >= sizeof(out->method)) return -1;
     memcpy(out->method, buf, mlen);
 
     const char *path = sp1 + 1;
-    const char *sp2 = memchr(path, ' ', len - (size_t)(path - buf));
+    const char *sp2 = memchr(path, ' ', head_len - (size_t)(path - buf));
     if (!sp2) return -1;
     size_t plen = (size_t)(sp2 - path);
     if (plen == 0 || plen >= HTTP_MAX_PATH) return -1;
@@ -123,7 +142,7 @@ int http_parse_request(const char *buf, size_t len, http_request_t *out)
     }
 
     char tmp[32];
-    if (find_header(buf, "X-Mkb-Token", out->token, sizeof(out->token)) == NULL) {
+    if (find_header(buf, head_len, "X-Mkb-Token", out->token, sizeof(out->token)) == NULL) {
         /* allow ?token=… as a fallback */
         const char *t = strstr(out->query, "token=");
         if (t) {
@@ -137,7 +156,7 @@ int http_parse_request(const char *buf, size_t len, http_request_t *out)
         }
     }
 
-    if (find_header(buf, "Content-Length", tmp, sizeof(tmp))) {
+    if (find_header(buf, head_len, "Content-Length", tmp, sizeof(tmp))) {
         long n = strtol(tmp, NULL, 10);
         if (n < 0) return -1;
         size_t available = len - head_len;
@@ -187,25 +206,64 @@ static void handle_client(int fd)
     char *buf = malloc(HTTP_MAX_REQUEST);
     if (!buf) { close(fd); return; }
 
-    size_t used = 0;
+    size_t used = 0, head_len = 0, want = 0;
+    bool head_done = false, too_large = false;
+
     while (used < HTTP_MAX_REQUEST - 1) {
         ssize_t n = read(fd, buf + used, HTTP_MAX_REQUEST - 1 - used);
         if (n <= 0) break;
         used += (size_t)n;
         buf[used] = '\0';
-        if (strstr(buf, "\r\n\r\n")) break;
+
+        if (!head_done) {
+            const char *he = strstr(buf, "\r\n\r\n");
+            if (he) {
+                head_len = (size_t)(he - buf) + 4;
+                head_done = true;
+
+                char cl[32];
+                if (find_header(buf, head_len, "Content-Length", cl, sizeof(cl))) {
+                    char *end = NULL;
+                    unsigned long long v = strtoull(cl, &end, 10);
+                    if (end == cl || (end && *end != '\0')) want = (size_t)-1;
+                    else want = (size_t)v;
+                }
+                if (want > HTTP_MAX_REQUEST - 1 - head_len) { too_large = true; break; }
+            }
+        }
+        if (head_done && used >= head_len + want) break;
     }
     buf[used] = '\0';
 
+    if (too_large) {
+        static const char k_large[] = "{\"error\":\"payload too large\"}";
+        http_response_t err = { .status = 413, .content_type = "application/json",
+                                .body = k_large, .body_len = sizeof(k_large) - 1 };
+        send_response(fd, &err);
+        free(buf);
+        close(fd);
+        return;
+    }
+    if (head_done && want && used < head_len + want) {
+        static const char k_incomplete[] = "{\"error\":\"bad request\"}";
+        http_response_t err = { .status = 400, .content_type = "application/json",
+                                .body = k_incomplete, .body_len = sizeof(k_incomplete) - 1 };
+        send_response(fd, &err);
+        free(buf);
+        close(fd);
+        return;
+    }
+
     http_request_t req;
+    static const char k_bad[] = "{\"error\":\"bad request\"}";
     http_response_t res = { .status = 400, .content_type = "application/json",
-                            .body = "{\"error\":\"bad request\"}", .body_len = 24 };
+                            .body = k_bad, .body_len = sizeof(k_bad) - 1 };
 
     char body[4096];
     if (used >= 16 && http_parse_request(buf, used, &req) == 0) {
         if (g_token[0]) {
             const char *given = req.token;
-            if (strcmp(given, g_token) != 0) {
+            if (!token_eq(given, g_token)) {
                 const char *msg = "{\"error\":\"unauthorized\"}";
                 res.status = 401;
                 res.content_type = "application/json";
@@ -244,7 +302,7 @@ static void *server_thread(void *arg)
         socklen_t plen = sizeof(peer);
         int fd = accept(g_listen_fd, (struct sockaddr *)&peer, &plen);
         if (fd < 0) {
-            if (errno == EINTR) continue;
+            if (errno == EINTR || errno == ECONNABORTED) continue;
             break;
         }
         handle_client(fd);
@@ -311,6 +369,7 @@ void http_server_stop(void)
     if (g_listen_fd < 0) return;
 
     g_stop = 1;
+    shutdown(g_listen_fd, SHUT_RDWR);   /* wakes a blocked accept() */
     close(g_listen_fd);
     g_listen_fd = -1;
     pthread_join(g_thread, NULL);

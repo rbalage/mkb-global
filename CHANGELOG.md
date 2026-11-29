@@ -5,6 +5,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Fixed
+- **HTTP:** read the full `Content-Length` body (profile PUTs split across TCP segments were
+  truncated); headers are no longer parsed from the body; 413 for oversized bodies, 400 for
+  incomplete ones; constant-time token compare; `shutdown()` before `close()` on stop
+- **Input:** losing a device no longer leaves stale keys/mouse buttons pressed; the loop uses the
+  measured frame time for aim and guards instead of a fixed 8 ms
+- **Config:** a content hash detects same-size edits within the same mtime second; `nan`/`inf`
+  are rejected by both JSON and INI parsing
+- **Mapping:** extreme mouse deltas no longer cause out-of-range float→integer conversions or
+  diagonal saturation distortion
+- **GTA VI watcher:** `gta6_watch_stop()` no longer blocks the input loop for up to 10 s
+- **Bindings:** id validation on every API route, id check on activate, size-limited profile
+  reads, bounded list building, description/tags/note/versions validation, duplicate HID usages
+  rejected
+- **HID:** boot keyboard reports require a zero reserved byte (no phantom keys from composite
+  dongles); 16-bit X/Y fields keep their range
+- **HTTP UI:** LAN bind without a token falls back to loopback; `allow_write` is atomic and
+  reloads; dashboard defaults match the firmware; oversized JSON/config responses are bounded
+- **Payload:** mode-file strings are copied out of the stack buffer before use; early failures
+  release the instance lock and close devices
+- **Audit:** 500k randomized parser inputs under ASan/UBSan, CI fuzz target, report in
+  `docs/AUDIT-2026-11-29.md`
+
 ### Added
 - **Binding profiles as data**: nested JSON parser, schema-1 validation, a
   `/data/mkb/bindings/<id>.json` store, `GET /api/bindings`, `GET/PUT/DELETE

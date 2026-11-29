@@ -48,7 +48,7 @@ typedef struct {
     uint8_t  keys[8];
     int      key_count;
     bool     has_mouse;
-    int8_t   dx, dy;
+    int16_t  dx, dy;   /* 16-bit relative fields are common at high speed */
     int8_t   wheel;
     uint8_t  buttons; /* bit0 left, bit1 right, bit2 middle, … */
 } hid_decoded_t;

@@ -44,6 +44,16 @@ static int test_parse(void)
     CHECK(http_parse_request(q, strlen(q), &r) == 0);
     CHECK(strcmp(r.token, "xyz") == 0);
 
+    /* body bytes must never be treated as headers */
+    const char *header_in_body =
+        "POST /api/bindings/x HTTP/1.1\r\n"
+        "Content-Length: 38\r\n"
+        "\r\n"
+        "X-Mkb-Token: fake\r\nContent-Length: 0\r\n";
+    CHECK(http_parse_request(header_in_body, strlen(header_in_body), &r) == 0);
+    CHECK(r.token[0] == '\0');
+    CHECK(r.body_len == 38);
+
     /* malformed */
     const char *bad = "NONSENSE\r\n\r\n";
     CHECK(http_parse_request(bad, strlen(bad), &r) != 0);

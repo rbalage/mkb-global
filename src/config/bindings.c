@@ -310,6 +310,22 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
         snprintf(out->author, sizeof(out->author), "%s", s);
     }
 
+    n = jt_get(&doc, root, "description");
+    if (n >= 0) {
+        const char *d = NULL;
+        if (want_str(&doc, n, "description", 400, &d, err, errlen) != 0) return -1;
+    }
+
+    n = jt_get(&doc, root, "tags");
+    if (n >= 0) {
+        if (jt_type(&doc, n) != JT_ARR) return fail(err, errlen, "tags", "expected an array");
+        if (jt_len(&doc, n) > 8) return fail(err, errlen, "tags", "too many tags (max 8)");
+        for (size_t i = 0; i < jt_len(&doc, n); i++) {
+            const char *t = NULL;
+            if (want_str(&doc, jt_at(&doc, n, i), "tags[]", 25, &t, err, errlen) != 0) return -1;
+        }
+    }
+
     /* game.title_id */
     n = jt_get(&doc, root, "game");
     if (n >= 0) {
@@ -328,6 +344,25 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
             }
             snprintf(out->title_id, sizeof(out->title_id), "%s", s);
             out->has_title = true;
+        }
+
+        int gname = jt_get(&doc, n, "name");
+        if (gname >= 0) {
+            const char *gn = NULL;
+            if (want_str(&doc, gname, "game.name", 121, &gn, err, errlen) != 0) return -1;
+        }
+        int versions = jt_get(&doc, n, "versions");
+        if (versions >= 0) {
+            if (jt_type(&doc, versions) != JT_ARR)
+                return fail(err, errlen, "game.versions", "expected an array");
+            if (jt_len(&doc, versions) > 16)
+                return fail(err, errlen, "game.versions", "too many entries");
+            for (size_t vi = 0; vi < jt_len(&doc, versions); vi++) {
+                const char *v = NULL;
+                if (want_str(&doc, jt_at(&doc, versions, vi), "game.versions[]", 33,
+                             &v, err, errlen) != 0)
+                    return -1;
+            }
         }
     }
 
@@ -400,6 +435,17 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen)
         if (usage < 0) return fail(err, errlen, "keys[].key", "unknown HID usage");
         uint32_t mask = binding_button_mask(bs);
         if (!mask) return fail(err, errlen, "keys[].button", "unknown button");
+
+        for (size_t kx = 0; kx < out->key_count; kx++) {
+            if (out->keys[kx].usage == (uint8_t)usage)
+                return fail(err, errlen, "keys[].key", "duplicate HID usage");
+        }
+
+        int note = jt_get(&doc, item, "note");
+        if (note >= 0) {
+            const char *nt = NULL;
+            if (want_str(&doc, note, "keys[].note", 81, &nt, err, errlen) != 0) return -1;
+        }
 
         out->keys[out->key_count].usage = (uint8_t)usage;
         out->keys[out->key_count].button = mask;
@@ -496,7 +542,8 @@ static char *read_text(const char *path, char *err, size_t errlen)
 {
     FILE *fp = fopen(path, "rb");
     if (!fp) {
-        snprintf(err, errlen, "open: %s", strerror(errno));
+        int e = errno;
+        snprintf(err, errlen, "open: %s", strerror(e));
         return NULL;
     }
     if (fseek(fp, 0, SEEK_END) != 0) { fclose(fp); snprintf(err, errlen, "seek failed"); return NULL; }

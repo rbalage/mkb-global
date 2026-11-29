@@ -126,6 +126,17 @@ static void sleep_ms(unsigned ms)
     while (nanosleep(&ts, &ts) != 0 && errno == EINTR) { }
 }
 
+/* Stop-aware sleep: gta6_watch_stop() joins the thread from the input loop, so
+ * a 10 s back-off must not block it. */
+static void sleep_stop(unsigned ms)
+{
+    while (ms > 0 && !g_stop) {
+        unsigned step = ms > 50 ? 50 : ms;
+        sleep_ms(step);
+        ms -= step;
+    }
+}
+
 static void *watch_thread(void *arg)
 {
     (void)arg;
@@ -157,7 +168,7 @@ static void *watch_thread(void *arg)
                 long ms = (t1.tv_sec - t0.tv_sec) * 1000L + (t1.tv_nsec - t0.tv_nsec) / 1000000L;
                 log_info("gta6: scan %d..%d took %ld ms, not found (candidates=%d readable=%d)",
                          g_pid_min, g_pid_max, ms, g_scan_candidates, g_scan_reads);
-                sleep_ms(10000);
+                sleep_stop(10000);
                 continue;
             }
         }
@@ -179,7 +190,7 @@ static void *watch_thread(void *arg)
             log_warn("gta6: lost the game process, rescanning");
         }
 
-        sleep_ms(250);
+        sleep_stop(250);
     }
     return NULL;
 }

@@ -11,6 +11,18 @@
     if (!(cond)) { fprintf(stderr, "FAIL %s:%d  %s\n", __FILE__, __LINE__, #cond); return 1; } \
 } while (0)
 
+static int test_strict(void)
+{
+    json_field_t f[JSON_MAX_FIELDS];
+    CHECK(json_parse_flat("{\"a\":1} trailing", f, 8) != 0);
+    CHECK(json_parse_flat("{} trailing", f, 8) != 0);
+    CHECK(json_parse_flat("{\"a\":nan}", f, 8) != 0);
+    CHECK(json_parse_flat("{\"a\":inf}", f, 8) != 0);
+    CHECK(json_parse_flat("{\"a\":-inf}", f, 8) != 0);
+    CHECK(json_parse_flat("{\"a\":1,\"b\":2}", f, 8) == 2);
+    return 0;
+}
+
 int main(void)
 {
     json_field_t f[JSON_MAX_FIELDS];
@@ -27,6 +39,7 @@ int main(void)
     CHECK(json_parse_flat("[1,2]", f, JSON_MAX_FIELDS) < 0);
     CHECK(json_parse_flat("{\"a\":1,}", f, JSON_MAX_FIELDS) < 0);
 
+    if (test_strict()) return 1;
     printf("test_json: OK\n");
     return 0;
 }

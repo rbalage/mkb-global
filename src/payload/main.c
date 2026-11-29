@@ -101,7 +101,7 @@ static void usage(void)
         "  --hid-probe [seconds]    list ugen devices, read allow-listed reports\n"
         "  --dry-run                print a sample frame (no /dev/hid access)\n"
         "  --cleanup                close handles (a reboot is the reliable reset)\n"
-        "  --run [seconds]          full loop: USB input -> virtual pad (60 Hz)\n"
+        "  --run [seconds]          full loop: USB input -> virtual pad (125 Hz)\n"
         "  --config <path>          load config (default /data/mkb/config.ini)\n"
         "  --verbose                debug logging\n"
         "  --help                   this text\n"
@@ -403,8 +403,15 @@ static int mode_run(const char *config_path, const char *secs_arg)
     const char *kbspec = have_cfg ? cfg_str(&file, "usb", "keyboard_vid_pid", NULL) : NULL;
     const char *mspec  = have_cfg ? cfg_str(&file, "usb", "mouse_vid_pid", NULL) : NULL;
 
+    /* cfg_reload_if_changed() rewrites `file`; keep the values we match against
+     * in our own storage so a reload can never blank them. */
+    static char kb_spec_buf[32], ms_spec_buf[32];
+    if (kbspec) { snprintf(kb_spec_buf, sizeof(kb_spec_buf), "%s", kbspec); kbspec = kb_spec_buf; }
+    if (mspec)  { snprintf(ms_spec_buf, sizeof(ms_spec_buf), "%s", mspec);  mspec  = ms_spec_buf; }
+
     if (!kbspec && !mspec) {
         log_err("run: no allow-list in %s", config_path);
+        release_instance_lock();
         return 2;
     }
 
@@ -452,7 +459,11 @@ static int mode_run(const char *config_path, const char *secs_arg)
     /* After a previous run the dongles may re-enumerate; retry each one. */
     for (int attempt = 0; attempt < 3 && (!kbd || !ms); attempt++) {
         int n = usb_scan(devs, USB_MAX_DEVICES);
-        if (n < 0) { log_err("usb_scan failed: %d", n); return 1; }
+        if (n < 0) {
+            log_err("usb_scan failed: %d", n);
+            release_instance_lock();
+            return 1;
+        }
 
         for (int i = 0; i < n && (!kbd || !ms); i++) {
             if (!kbd && kbspec && usb_vidpid_matches(kbspec, devs[i].vid, devs[i].pid)) {
@@ -492,6 +503,12 @@ static int mode_run(const char *config_path, const char *secs_arg)
         const char *bind_addr = have_cfg ? cfg_str(&file, "webui", "bind", "127.0.0.1") : "127.0.0.1";
         const char *token = have_cfg ? cfg_str(&file, "webui", "token", "") : "";
         int want = have_cfg ? cfg_int(&file, "webui", "port", 8099) : 8099;
+
+        /* A LAN-reachable UI without a token is an open door. */
+        if (strcmp(bind_addr, "127.0.0.1") != 0 && (!token || !*token)) {
+            log_warn("web ui: no token set, binding to 127.0.0.1 instead of %s", bind_addr);
+            bind_addr = "127.0.0.1";
+        }
         int bound = -1;
         for (int attempt = 0; attempt < 5 && bound <= 0; attempt++) {
             bound = http_server_start(bind_addr, (uint16_t)(want > 0 ? want : 8099),
@@ -519,12 +536,22 @@ static int mode_run(const char *config_path, const char *secs_arg)
         }
     }
 
-    if (vpad_init() != 0) { http_server_stop(); usb_close(kbd ? kbd : &devs[0]); return 1; }
+    if (vpad_init() != 0) {
+        http_server_stop();
+        if (kbd) usb_close(kbd);
+        if (ms) usb_close(ms);
+        release_instance_lock();
+        return 1;
+    }
 
     vpad_t *pad = vpad_create(VPAD_DEFAULT_USER);
     if (!pad) {
         log_err("run: virtual pad registration failed (see docs/VDI.md)");
+        http_server_stop();
         vpad_shutdown();
+        if (kbd) usb_close(kbd);
+        if (ms) usb_close(ms);
+        release_instance_lock();
         return 1;
     }
 
@@ -575,7 +602,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
     float analog_step = have_cfg ? cfg_float(&file, "analog", "step", 2.0f) : 2.0f;
     float analog_rate = have_cfg ? cfg_float(&file, "analog", "rate", 120.0f) : 120.0f;
     int   analog_mirror = have_cfg ? cfg_int(&file, "analog", "mirror", 0) : 0;
-    const char *analog_key = have_cfg ? cfg_str(&file, "analog", "key", "lalt") : "lalt";
+    const char *analog_key_cfg = have_cfg ? cfg_str(&file, "analog", "key", "lalt") : "lalt";
+    static char analog_key_buf[16];
+    snprintf(analog_key_buf, sizeof(analog_key_buf), "%s", analog_key_cfg ? analog_key_cfg : "lalt");
+    const char *analog_key = analog_key_buf;
     uint8_t analog_mod = 0, analog_usage = 0;
     if (analog_enabled && analog_key) {
         if (!strcmp(analog_key, "ralt"))      analog_mod = 0x40;
@@ -608,7 +638,17 @@ static int mode_run(const char *config_path, const char *secs_arg)
     unsigned frames = 0, reports = 0, submit_fail = 0;
     time_t start = time(NULL), last_stats = start;
 
+    struct timespec ts0;
+    clock_gettime(CLOCK_MONOTONIC, &ts0);
+    long long last_ms = (long long)ts0.tv_sec * 1000 + ts0.tv_nsec / 1000000;
+
     while (!g_stop) {
+        struct timespec ts_now;
+        clock_gettime(CLOCK_MONOTONIC, &ts_now);
+        long long now_ms = (long long)ts_now.tv_sec * 1000 + ts_now.tv_nsec / 1000000;
+        long dt_ms = (long)(now_ms - last_ms);
+        if (dt_ms < 1 || dt_ms > 50) dt_ms = FRAME_MS;  /* hitch: use the nominal step */
+        last_ms = now_ms;
         if (dash_ready && time(NULL) - start >= 4 && dash_msg[0]) {
             static bool repeated;
             if (!repeated) { repeated = true; ps5_notify(dash_msg); }
@@ -664,21 +704,20 @@ static int mode_run(const char *config_path, const char *secs_arg)
             log_warn("run: keyboard lost — waiting for a replug");
             usb_close(kbd);
             kbd = NULL;
+            memset(&kst, 0, sizeof(kst));   /* no stuck keys from a stale report */
             state_set_devices(false, ms != NULL, "", ms ? ms->name : "");
         }
         if (ms && ms->in_count == 0) {
             log_warn("run: mouse lost — waiting for a replug");
             usb_close(ms);
             ms = NULL;
+            mouse_buttons = 0;
+            acc.ax = acc.ay = 0.0f;
             state_set_devices(kbd != NULL, false, kbd ? kbd->name : "", "");
         }
 
         /* ---- submit every tick (~125 Hz) ---------------------------------- */
         {
-            struct timespec nowt;
-            clock_gettime(CLOCK_MONOTONIC, &nowt);
-            long long now_ms = (long long)nowt.tv_sec * 1000 + nowt.tv_nsec / 1000000;
-
             /* V toggles vehicle mode (edge triggered) */
             bool v_now = key_down(kst.keys, 0x19);
             static long long last_v_ms;
@@ -725,7 +764,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 ads = (mouse_buttons & 0x02) != 0;
                 buttons |= binding_mouse_buttons(&bind, mouse_buttons, &in.l2, &in.r2);
 
-                mouse_step_hold(&acc, &cfg, &hcfg, (float)FRAME_MS, true,
+                mouse_step_hold(&acc, &cfg, &hcfg, (float)dt_ms, true,
                                 &hold, &in.right_x, &in.right_y);
 
                 /* Arrow keys are free in mini-games: exact stick nudges with
@@ -802,7 +841,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 ads = false;
                 if (mouse_buttons & 0x04) buttons |= PAD_BUTTON_L3; /* middle = horn */
 
-                mouse_step_velocity(&acc, &cfg, false, (float)FRAME_MS, &msmooth, &in.right_x, &in.right_y);
+                mouse_step_velocity(&acc, &cfg, false, (float)dt_ms, &msmooth, &in.right_x, &in.right_y);
             } else {
                 buttons = mapping_buttons_ex(kst.keys, kst.modifiers, bind.keys, bind.key_count,
                                           bind.mod_shift, bind.mod_ctrl, bind.mod_alt);
@@ -811,10 +850,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 buttons |= binding_mouse_buttons(&bind, mouse_buttons, &in.l2, &in.r2);
 
                 mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
-                mouse_step_velocity(&acc, &cfg, ads, (float)FRAME_MS, &msmooth, &in.right_x, &in.right_y);
+                mouse_step_velocity(&acc, &cfg, ads, (float)dt_ms, &msmooth, &in.right_x, &in.right_y);
             }
 
-            in.buttons = guards_filter(&guard, buttons, FRAME_MS);
+            in.buttons = guards_filter(&guard, buttons, (uint32_t)dt_ms);
 
             /* Link loss means "the device is gone", not "no state change":
              * a held key or an idle mouse produces no reports by design. */
@@ -822,6 +861,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 log_warn("run: input device error, sending neutral");
                 in = pad_input_neutral();
                 acc.ax = acc.ay = 0.0f;
+                mouse_buttons = 0;
+                memset(&kst, 0, sizeof(kst));
                 if (kbd) kbd->errors = 0;
                 if (ms) ms->errors = 0;
             }
@@ -919,6 +960,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
 
             if (have_cfg && cfg_reload_if_changed(&file, config_path)) {
                 apply_mouse_profile(&cfg, &file, NULL);
+                wctx.allow_write = cfg_bool(&file, "webui", "allow_write", wctx.allow_write);
 
                 bind_auto = cfg_bool(&file, "bindings", "auto", bind_auto);
                 char want_id[64];
@@ -1059,7 +1101,10 @@ int main(int argc, char **argv)
         if (!arg) { arg = a; continue; }
     }
 
-    /* No arguments: fall back to the on-console mode file. */
+    /* No arguments: fall back to the on-console mode file. The strings must
+     * outlive the stack buffer they are parsed from. */
+    static char mode_buf[128];
+    static char arg_buf[128];
     if (!mode) {
         FILE *fp = fopen(MODE_PATH, "r");
         if (fp) {
@@ -1072,7 +1117,14 @@ int main(int argc, char **argv)
                 char *sep = sp;
                 while (*sep && *sep != ' ' && *sep != '\t') sep++;
                 if (*sep) { *sep++ = '\0'; while (*sep == ' ' || *sep == '\t') sep++; }
-                if (*sp) { mode = sp; if (*sep) arg = sep; }
+                if (*sp) {
+                    snprintf(mode_buf, sizeof(mode_buf), "%s", sp);
+                    mode = mode_buf;
+                    if (*sep) {
+                        snprintf(arg_buf, sizeof(arg_buf), "%s", sep);
+                        arg = arg_buf;
+                    }
+                }
                 log_info("mode file: %s %s", mode, arg ? arg : "");
             }
             fclose(fp);

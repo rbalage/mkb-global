@@ -253,7 +253,7 @@ typedef struct {
 } cfg_spec_t;
 
 static const cfg_spec_t k_specs[] = {
-    { "mouse.sensitivity",    SPEC_FLOAT, 0.1, 10,    3.0 },
+    { "mouse.sensitivity",    SPEC_FLOAT, 0.1, 10,    2.0 },
     { "mouse.ads_multiplier", SPEC_FLOAT, 0.1, 1.0,  0.45 },
     { "mouse.curve",          SPEC_FLOAT, 1.0, 3.0,   1.0 },
     { "mouse.deadzone",       SPEC_FLOAT, 0.0, 8.0,   0.5 },
@@ -261,18 +261,18 @@ static const cfg_spec_t k_specs[] = {
     { "mouse.smoothing",      SPEC_FLOAT, 0.0, 1.0,   0.6 },
     { "mouse.y_ratio",        SPEC_FLOAT, 20.0, 300.0, 100 },
     { "mouse.invert_y",       SPEC_BOOL,  0.0, 1.0,   0 },
-    { "safety.max_hold_ms",   SPEC_INT,   0,   60000, 20000 },
+    { "safety.max_hold_ms",   SPEC_INT,   0,   60000, 8000 },
     { "safety.fail_limit",    SPEC_INT,   0,   10,    3 },
     { "webui.allow_write",    SPEC_BOOL,  0.0, 1.0,   0 },
     { "webui.port",           SPEC_INT,   1,   65535, 8099 },
     { "vehicle.auto",         SPEC_BOOL,  0.0, 1.0,   1 },
     { "analog.enabled",       SPEC_BOOL,  0.0, 1.0,   1 },
-    { "analog.gain",          SPEC_FLOAT, 0.05, 2.0,  0.45 },
-    { "analog.max",           SPEC_FLOAT, 20.0, 127.0, 110 },
+    { "analog.gain",          SPEC_FLOAT, 0.05, 2.0,  0.10 },
+    { "analog.max",           SPEC_FLOAT, 20.0, 127.0, 127 },
     { "analog.gate",          SPEC_FLOAT, 0.0, 50.0,  3 },
     { "analog.settle_ms",     SPEC_INT,   0,   2000,  160 },
-    { "analog.unlock",        SPEC_FLOAT, 1.0, 100.0, 12 },
-    { "analog.step",          SPEC_FLOAT, 1.0, 40.0,  5 },
+    { "analog.unlock",        SPEC_FLOAT, 1.0, 100.0, 20 },
+    { "analog.step",          SPEC_FLOAT, 1.0, 40.0,  2 },
 };
 
 #define SPEC_COUNT (sizeof(k_specs) / sizeof(k_specs[0]))
@@ -350,7 +350,7 @@ static void handle_config_get(const webui_ctx_t *ctx, http_response_t *res)
     size_t o = 0;
 
     o += (size_t)snprintf(buf + o, sizeof(buf) - o, "{");
-    for (size_t i = 0; i < SPEC_COUNT && o < sizeof(buf) - 32; i++) {
+    for (size_t i = 0; i < SPEC_COUNT && o + 96 < sizeof(buf); i++) {
         char section[32], name[48];
         split_key(k_specs[i].key, section, sizeof(section), name, sizeof(name));
 
@@ -358,20 +358,27 @@ static void handle_config_get(const webui_ctx_t *ctx, http_response_t *res)
         double value = k_specs[i].dflt;
         if (v) {
             if (k_specs[i].type == SPEC_BOOL) value = cfg_bool(&file, section, name, value != 0) ? 1 : 0;
-            else value = atof(v);
+            else {
+                value = atof(v);
+                if (value != value || value > 1e30 || value < -1e30) value = k_specs[i].dflt;
+            }
         }
 
+        int n;
         if (k_specs[i].type == SPEC_BOOL)
-            o += (size_t)snprintf(buf + o, sizeof(buf) - o, "%s\"%s\":%s",
-                                  i ? "," : "", k_specs[i].key, value != 0 ? "true" : "false");
+            n = snprintf(buf + o, sizeof(buf) - o, "%s\"%s\":%s",
+                         i ? "," : "", k_specs[i].key, value != 0 ? "true" : "false");
         else if (k_specs[i].type == SPEC_INT)
-            o += (size_t)snprintf(buf + o, sizeof(buf) - o, "%s\"%s\":%d",
-                                  i ? "," : "", k_specs[i].key, (int)value);
+            n = snprintf(buf + o, sizeof(buf) - o, "%s\"%s\":%d",
+                         i ? "," : "", k_specs[i].key, (int)value);
         else
-            o += (size_t)snprintf(buf + o, sizeof(buf) - o, "%s\"%s\":%.3f",
-                                  i ? "," : "", k_specs[i].key, value);
+            n = snprintf(buf + o, sizeof(buf) - o, "%s\"%s\":%.3f",
+                         i ? "," : "", k_specs[i].key, value);
+        if (n < 0 || (size_t)n >= sizeof(buf) - o) { o = sizeof(buf) - 1; break; }
+        o += (size_t)n;
     }
-    snprintf(buf + (o < sizeof(buf) ? o : sizeof(buf) - 2), 2, "}");
+    if (o + 2 <= sizeof(buf)) { buf[o++] = '}'; buf[o] = '\0'; }
+    else { buf[sizeof(buf) - 2] = '}'; buf[sizeof(buf) - 1] = '\0'; }
     json_ok(res, buf, strlen(buf));
 }
 
@@ -432,6 +439,10 @@ static void handle_config_put(const webui_ctx_t *ctx, const http_request_t *req,
         split_key(spec->key, section, sizeof(section), name, sizeof(name));
         if (cfg_set(&file, section, name, value) != 0) {
             json_error(res, 500, "config full");
+            return;
+        }
+        if (a + 72 > sizeof(applied)) {
+            json_error(res, 500, "too many keys");
             return;
         }
         a += (size_t)snprintf(applied + a, sizeof(applied) - a, "%s\"%s\"",
@@ -509,7 +520,7 @@ static int bindings_id_from_path(const char *path, char *id, size_t n, bool *act
 
 static void handle_bindings_list(const webui_ctx_t *ctx, http_response_t *res)
 {
-    static char buf[6144];
+    static char buf[16384];
     binding_meta_t list[BINDING_META_MAX];
     int n = binding_list(bindings_dir_of(ctx), list, BINDING_META_MAX);
 
@@ -524,7 +535,7 @@ static void handle_bindings_list(const webui_ctx_t *ctx, http_response_t *res)
     o = appf(buf, sizeof(buf), o, "\",\"dir\":\"");
     o = app_esc(buf, sizeof(buf), o, bindings_dir_of(ctx));
     o = appf(buf, sizeof(buf), o, "\",\"profiles\":[");
-    for (int i = 0; i < n && o + 200 < sizeof(buf); i++) {
+    for (int i = 0; i < n && o + 420 < sizeof(buf); i++) {
         o = appf(buf, sizeof(buf), o, "%s{\"id\":\"", i ? "," : "");
         o = app_esc(buf, sizeof(buf), o, list[i].id);
         o = appf(buf, sizeof(buf), o, "\",\"name\":\"");
@@ -535,7 +546,8 @@ static void handle_bindings_list(const webui_ctx_t *ctx, http_response_t *res)
     }
     o = appf(buf, sizeof(buf), o, "]}");
     if (o >= sizeof(buf)) o = sizeof(buf) - 1;
-    json_ok(res, buf, o);
+    buf[o] = '\0';
+    json_ok(res, buf, strlen(buf));
 }
 
 static void handle_binding_get(const webui_ctx_t *ctx, const char *id, http_response_t *res)
@@ -546,6 +558,14 @@ static void handle_binding_get(const webui_ctx_t *ctx, const char *id, http_resp
 
     FILE *fp = fopen(path, "rb");
     if (!fp) { json_error(res, 404, "profile not found"); return; }
+    if (fseek(fp, 0, SEEK_END) != 0) { fclose(fp); json_error(res, 500, "read failed"); return; }
+    long sz = ftell(fp);
+    rewind(fp);
+    if (sz < 0 || sz >= (long)sizeof(buf)) {
+        fclose(fp);
+        json_error(res, 500, "profile too large");
+        return;
+    }
     size_t n = fread(buf, 1, sizeof(buf) - 1, fp);
     fclose(fp);
     buf[n] = '\0';
@@ -612,6 +632,7 @@ static void handle_binding_activate(const webui_ctx_t *ctx, const char *id,
         json_error(res, 404, "profile not found or invalid");
         return;
     }
+    if (strcmp(b.id, id) != 0) { json_error(res, 400, "profile id mismatch"); return; }
 
     cfg_t file;
     if (cfg_load(&file, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
@@ -657,7 +678,8 @@ void webui_handler(const http_request_t *req, http_response_t *res, void *ctx)
     if (strncmp(req->path, "/api/bindings/", 14) == 0) {
         char id[BINDING_ID_MAX];
         bool activate = false;
-        if (!bindings_id_from_path(req->path, id, sizeof(id), &activate)) {
+        if (!bindings_id_from_path(req->path, id, sizeof(id), &activate) ||
+            !binding_id_valid(id)) {
             json_error(res, 400, "bad profile id");
             return;
         }

@@ -124,6 +124,29 @@ static int test_malformed(void)
     return 0;
 }
 
+static int test_sixteen_bit(void)
+{
+    static const uint8_t desc[] = {
+        0x05, 0x01,        /* usage page: generic desktop */
+        0x09, 0x30,        /* usage: X */
+        0x09, 0x31,        /* usage: Y */
+        0x15, 0x00,        /* logical min 0 */
+        0x26, 0xFF, 0x7F,  /* logical max 32767 */
+        0x75, 0x10,        /* report size 16 */
+        0x95, 0x02,        /* report count 2 */
+        0x81, 0x06,        /* input: data, variable, relative */
+    };
+    hid_desc_t d;
+    CHECK(hid_desc_parse(desc, sizeof(desc), &d) == 0);
+
+    static const uint8_t report[] = { 0x2C, 0x01, 0x9C, 0xFF }; /* +300, -100 */
+    hid_decoded_t r;
+    CHECK(hid_desc_decode(&d, report, sizeof(report), &r) == 0);
+    CHECK(r.dx == 300);
+    CHECK(r.dy == -100);
+    return 0;
+}
+
 int main(void)
 {
     if (test_keyboard()) return 1;
@@ -131,6 +154,7 @@ int main(void)
     if (test_mouse()) return 1;
     if (test_composite()) return 1;
     if (test_malformed()) return 1;
+    if (test_sixteen_bit()) return 1;
     printf("test_hid_desc: OK\n");
     return 0;
 }

@@ -31,10 +31,14 @@ int hid_kbd_parse_auto(const uint8_t *buf, size_t len, hid_kbd_state_t *out)
     if (!buf || !out) return -1;
 
     if (len == 9 && buf[0] == 0x01) {          /* report-id prefixed boot layout */
+        if (buf[2] != 0) return -1;            /* boot reserved byte */
         out->modifiers = buf[1];
         memcpy(out->keys, buf + 3, 6);
         return 0;
     }
+    /* Boot reports have a zero reserved byte. Rejecting others keeps a
+     * composite dongle's consumer/mouse reports from becoming phantom keys. */
+    if (len >= 8 && buf[1] != 0) return -1;
     return hid_kbd_parse(buf, len, out);
 }
 

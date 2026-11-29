@@ -38,7 +38,9 @@ uint32_t guards_filter(guard_t *g, uint32_t raw_buttons, uint32_t dt_ms);
 /* Call on every received HID report. */
 void guards_report(guard_t *g);
 
-/* Advances the link guard; true → caller should send a neutral frame. */
+/* Advances the link guard; true → caller should send a neutral frame.
+ * Reserved: the run loop does not call this (HID silence is normal), so the
+ * config key defaults to 0. Kept for future device types that heartbeat. */
 bool guards_link_lost(guard_t *g, uint32_t dt_ms);
 
 /* Records a submit result; true → caller should re-register the pad. */

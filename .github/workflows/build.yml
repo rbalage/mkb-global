@@ -20,6 +20,9 @@ jobs:
       - name: Aim pipeline golden test
         run: make -C tools/sim clean check
 
+      - name: Parser fuzz (ASan/UBSan)
+        run: make -C tools/fuzz clean check FUZZ_ITERS=20000
+
   bindings:
     name: validate bindings
     runs-on: ubuntu-24.04

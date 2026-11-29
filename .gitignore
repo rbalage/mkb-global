@@ -12,3 +12,5 @@ tests/host/test_*
 dist/
 *.dSYM/
 tools/sim/sim
+tools/fuzz/fuzz
+__pycache__/

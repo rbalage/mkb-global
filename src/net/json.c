@@ -6,6 +6,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <float.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -55,7 +56,10 @@ int json_parse_flat(const char *text, json_field_t *out, size_t max_fields)
 
     size_t count = 0;
     p = skip_ws(p);
-    if (*p == '}') return 0;
+    if (*p == '}') {
+        p = skip_ws(p + 1);
+        return *p == '\0' ? 0 : -EINVAL;
+    }
 
     for (;;) {
         if (count >= max_fields) return -ENOSPC;
@@ -85,7 +89,7 @@ int json_parse_flat(const char *text, json_field_t *out, size_t max_fields)
         } else {
             char *end = NULL;
             double v = strtod(p, &end);
-            if (end == p) return -EINVAL;
+            if (end == p || v != v || v > DBL_MAX || v < -DBL_MAX) return -EINVAL;
             f->type = JSON_NUM;
             f->num = v;
             p = end;
@@ -98,5 +102,7 @@ int json_parse_flat(const char *text, json_field_t *out, size_t max_fields)
         return -EINVAL;
     }
 
+    p = skip_ws(p + 1);
+    if (*p != '\0') return -EINVAL;   /* trailing garbage */
     return (int)count;
 }

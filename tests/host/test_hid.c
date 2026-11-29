@@ -72,6 +72,10 @@ static int test_auto_parsers(void)
     CHECK(hid_kbd_parse_auto(boot, sizeof(boot), &ks) == 0);
     CHECK(ks.modifiers == 0x02 && ks.keys[0] == 0x04);
 
+    /* non-zero boot reserved byte is not a keyboard report */
+    const uint8_t bogus[8] = { 0x00, 0x7F, 0x04, 0, 0, 0, 0, 0 };
+    CHECK(hid_kbd_parse_auto(bogus, sizeof(bogus), &ks) != 0);
+
     /* Razer dongle: 8-byte, buttons at 0, int16 LE deltas at 4 and 6. */
     const uint8_t mouse8[8] = { 0x01, 0x00, 0x00, 0x00, 0xF6, 0xFF, 0xFF, 0xFF };
     hid_mouse_state_t ms;

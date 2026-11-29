@@ -6,6 +6,7 @@
 #define MKB_CONFIG_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define CFG_MAX_SECTIONS 8
 #define CFG_MAX_KEYS     32
@@ -28,6 +29,7 @@ typedef struct {
     bool          loaded;
     long long     mtime;   /* last loaded modification time */
     long long     size;    /* last loaded size (same-second edits) */
+    uint32_t      hash;    /* FNV-1a of the file contents */
 } cfg_t;
 
 /* Loads <path>; returns 0 on success. Missing file is an error. */

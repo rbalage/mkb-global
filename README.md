@@ -131,6 +131,7 @@ make -C tools/sim check          # aim golden files
 | [docs/SAFETY.md](docs/SAFETY.md) | risks, rollback, recovery |
 | [docs/VDI.md](docs/VDI.md) | virtual-device interface notes |
 | [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone test matrix |
+| [docs/AUDIT-2026-11-29.md](docs/AUDIT-2026-11-29.md) | full code audit, bug hunt and accepted risks |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
 | [CHANGELOG.md](CHANGELOG.md) | release history |
 

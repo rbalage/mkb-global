@@ -25,7 +25,7 @@ typedef struct {
     char id[BINDING_ID_MAX];
     char name[BINDING_NAME_MAX];
     char author[BINDING_NAME_MAX];
-    char title_id[16];
+    char title_id[24];
     bool has_title;
 
     mouse_cfg_t mouse;
@@ -54,7 +54,7 @@ int binding_parse(const char *text, binding_t *out, char *err, size_t errlen);
 typedef struct {
     char     id[BINDING_ID_MAX];
     char     name[BINDING_NAME_MAX];
-    char     title_id[16];
+    char     title_id[24];
     unsigned size;
 } binding_meta_t;
 

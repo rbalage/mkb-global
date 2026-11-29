@@ -94,6 +94,14 @@ import). The input loop reads keys, modifiers, mouse buttons and vehicle keys fr
 profile, and hot-reloads it when the file or `[bindings] active` changes. Remaining: key capture,
 title-based auto-selection (`<title_id>.json`), and the community hub.
 
+## Audit (2026-11-29)
+
+Full review + bug hunt completed offline: 22 findings fixed (HTTP body handling, config reload
+hashing, stale input on device loss, watcher stop freeze, NaN handling, extreme-delta UB, HID
+report hardening, bindings validation, cleanup paths) and 5 accepted risks documented.
+Tests: 12 host suites (plain + ASan/UBSan), 500k parser fuzz inputs, static analyzer, payload
+build. Report: `docs/AUDIT-2026-11-29.md`.
+
 ## Next console session
 
 - Upload the new payload (slot + `/data/mkb/`) and the profiles:

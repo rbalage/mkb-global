@@ -5,11 +5,13 @@
 #include "config.h"
 
 #include <ctype.h>
+#include <float.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 static char *trim(char *s)
 {
@@ -19,15 +21,31 @@ static char *trim(char *s)
     return s;
 }
 
-typedef struct { long long mtime; long long size; bool ok; } file_sig_t;
+typedef struct { long long mtime; long long size; uint32_t hash; bool ok; } file_sig_t;
+
+/* mtime has one-second resolution on some filesystems; a content hash makes
+ * same-size edits within the same second detectable. */
+static uint32_t hash_file(const char *path)
+{
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return 0;
+    uint32_t h = 2166136261u;
+    unsigned char buf[512];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), fp)) > 0)
+        for (size_t i = 0; i < n; i++) { h ^= buf[i]; h *= 16777619u; }
+    fclose(fp);
+    return h;
+}
 
 static file_sig_t file_sig(const char *path)
 {
-    file_sig_t sig = { -1, -1, false };
+    file_sig_t sig = { -1, -1, 0, false };
     struct stat st;
     if (stat(path, &st) == 0) {
         sig.mtime = (long long)st.st_mtime;
         sig.size = (long long)st.st_size;
+        sig.hash = hash_file(path);
         sig.ok = true;
     }
     return sig;
@@ -87,6 +105,7 @@ int cfg_load(cfg_t *cfg, const char *path)
     file_sig_t sig = file_sig(path);
     cfg->mtime = sig.mtime;
     cfg->size = sig.size;
+    cfg->hash = sig.hash;
     return 0;
 }
 
@@ -94,7 +113,9 @@ bool cfg_reload_if_changed(cfg_t *cfg, const char *path)
 {
     file_sig_t now = file_sig(path);
     if (!now.ok) return false;
-    if (cfg->loaded && now.mtime == cfg->mtime && now.size == cfg->size) return false;
+    if (cfg->loaded && now.mtime == cfg->mtime && now.size == cfg->size &&
+        now.hash == cfg->hash)
+        return false;
     return cfg_load(cfg, path) == 0;
 }
 
@@ -137,6 +158,7 @@ int cfg_save(const cfg_t *cfg, const char *path)
         fputc('\n', fp);
     }
     fflush(fp);
+    fsync(fileno(fp));
     fclose(fp);
 
     if (rename(tmp, path) != 0) {
@@ -182,7 +204,7 @@ static float parse_float(const char *v, float fallback)
     if (!v) return fallback;
     char *end = NULL;
     float f = strtof(v, &end);
-    return (end && *end == '\0') ? f : fallback;
+    return (end && *end == '\0' && f == f && f <= FLT_MAX && f >= -FLT_MAX) ? f : fallback;
 }
 
 float cfg_float(const cfg_t *cfg, const char *section, const char *key, float fallback)

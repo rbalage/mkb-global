@@ -249,9 +249,18 @@ int hid_desc_decode(const hid_desc_t *d, const uint8_t *report, size_t len,
 
             if (f->usage_page == 0x01) {
                 switch (usage) {
-                case 0x30: out->dx = (int8_t)sval; out->has_mouse = true; break;
-                case 0x31: out->dy = (int8_t)sval; out->has_mouse = true; break;
-                case 0x38: out->wheel = (int8_t)sval; out->has_mouse = true; break;
+                case 0x30:
+                    out->dx = (int16_t)(sval > 32767 ? 32767 : (sval < -32768 ? -32768 : sval));
+                    out->has_mouse = true;
+                    break;
+                case 0x31:
+                    out->dy = (int16_t)(sval > 32767 ? 32767 : (sval < -32768 ? -32768 : sval));
+                    out->has_mouse = true;
+                    break;
+                case 0x38:
+                    out->wheel = (int8_t)(sval > 127 ? 127 : (sval < -128 ? -128 : sval));
+                    out->has_mouse = true;
+                    break;
                 default: break;
                 }
             }

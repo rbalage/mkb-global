@@ -20,8 +20,9 @@
 static const char *CFG = "/tmp/mkb-webui-test.ini";
 static const char *BDIR = "/tmp/mkb-bindings-test";
 
-static int request(uint16_t port, const char *method, const char *path,
-                   const char *token, const char *body, char *out, size_t cap)
+static int request_ex(uint16_t port, const char *method, const char *path,
+                      const char *token, const char *body, int split,
+                      char *out, size_t cap)
 {
     int fd = socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0) return -1;
@@ -33,13 +34,44 @@ static int request(uint16_t port, const char *method, const char *path,
     inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
     if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) { close(fd); return -1; }
 
-    char req[1024];
-    int n = snprintf(req, sizeof(req),
+    char head[512];
+    int n = snprintf(head, sizeof(head),
                      "%s %s HTTP/1.1\r\nX-Mkb-Token: %s\r\nContent-Type: application/json\r\n"
-                     "Content-Length: %zu\r\n\r\n%s",
+                     "Content-Length: %zu\r\n\r\n",
                      method, path, token ? token : "",
-                     body ? strlen(body) : 0, body ? body : "");
-    if (write(fd, req, (size_t)n) < 0) { close(fd); return -1; }
+                     body ? strlen(body) : 0);
+    if (write(fd, head, (size_t)n) < 0) { close(fd); return -1; }
+    if (split && body && *body) usleep(80000);   /* header and body in separate reads */
+    if (body && *body && write(fd, body, strlen(body)) < 0) { close(fd); return -1; }
+
+    size_t used = 0;
+    ssize_t r;
+    while ((r = read(fd, out + used, cap - 1 - used)) > 0) {
+        used += (size_t)r;
+        if (used >= cap - 1) break;
+    }
+    out[used] = '\0';
+    close(fd);
+    return (int)used;
+}
+
+static int request(uint16_t port, const char *method, const char *path,
+                   const char *token, const char *body, char *out, size_t cap)
+{
+    return request_ex(port, method, path, token, body, 0, out, cap);
+}
+
+static int request_raw(uint16_t port, const char *raw, char *out, size_t cap)
+{
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) return -1;
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
+    if (connect(fd, (struct sockaddr *)&addr, sizeof(addr)) != 0) { close(fd); return -1; }
+    if (write(fd, raw, strlen(raw)) < 0) { close(fd); return -1; }
 
     size_t used = 0;
     ssize_t r;
@@ -153,6 +185,26 @@ int main(void)
     CHECK(strstr(buf, "\"ok\":true") != NULL);
     CHECK(request((uint16_t)port, "GET", "/api/bindings/web-test", "t0k", NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "HTTP/1.1 404") != NULL);
+
+    /* a body sent in a second TCP segment must still arrive in full */
+    const char *split_prof =
+        "{\"schema\":1,\"id\":\"split-test\",\"name\":\"Split test\","
+        "\"keys\":[{\"key\":\"space\",\"button\":\"cross\"}]}";
+    CHECK(request_ex((uint16_t)port, "PUT", "/api/bindings/split-test", "t0k",
+                     split_prof, 1, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 200") != NULL);
+    CHECK(request((uint16_t)port, "DELETE", "/api/bindings/split-test", "t0k",
+                  NULL, buf, sizeof(buf)) > 0);
+
+    /* invalid ids are rejected before touching the filesystem */
+    CHECK(request((uint16_t)port, "GET", "/api/bindings/Bad", "t0k", NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 400") != NULL);
+
+    /* oversized declared body → 413, not a truncated save */
+    CHECK(request_raw((uint16_t)port,
+                      "PUT /api/bindings/big HTTP/1.1\r\nX-Mkb-Token: t0k\r\n"
+                      "Content-Length: 9000\r\n\r\n", buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "HTTP/1.1 413") != NULL);
 
     /* token check */
     CHECK(request((uint16_t)port, "GET", "/api/state", "wrong", NULL, buf, sizeof(buf)) > 0);

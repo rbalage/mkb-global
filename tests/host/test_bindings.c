@@ -148,6 +148,9 @@ static int test_invalid(void)
         "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":[],\"mouse\":{\"sens\":1}}",
         /* wrong type */
         "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":{}}",
+        /* duplicate key in keys[] */
+        "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":["
+        "{\"key\":\"a\",\"button\":\"cross\"},{\"key\":\"a\",\"button\":\"circle\"}]}",
         /* malformed json */
         "{\"schema\":1,",
         /* too many keys */
