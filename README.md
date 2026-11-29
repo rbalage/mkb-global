@@ -142,10 +142,16 @@ through the *Binding submission* issue template or a pull request. See [`binding
 
 **Turn off physical controllers while using mouse + keyboard.** The console registers a real pad
 as controller 1 and games follow it; the virtual pad only takes over when it is the active one.
-The payload runs in RAM, patches no code, writes nothing to `/system*`, `app.db` or
-`/user/app`, and removes its virtual pad on exit. The one lasting side effect is that a
-detached USB device returns only on replug or reboot — hence the strict VID:PID allow-list.
-Full matrix: [`docs/SAFETY.md`](docs/SAFETY.md).
+The payload runs in RAM, patches no code, **writes no game memory**, writes nothing to
+`/system*`, `app.db` or `/user/app`, and removes its virtual pad on exit. The only game
+interaction is a **read-only** state check (the vehicle flag for GTA VI, and the planned
+pause/map layer); camera or FOV memory writes are explicitly out of scope. The one lasting side
+effect is that a detached USB device returns only on replug or reboot — hence the strict VID:PID
+allow-list. Full matrix: [`docs/SAFETY.md`](docs/SAFETY.md).
+
+**Online and competitive play is not supported.** Use it offline, on your own console. Requests
+to use it in online shooters (COD and similar) are declined: ban risk and against the project's
+scope.
 
 ## Credits and license
 

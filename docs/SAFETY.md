@@ -50,6 +50,7 @@
 
 ## 6. What the payload never does
 
+- never writes game memory or code (the vehicle flag is a **read** only)
 - never writes `/system*`, `/user/app`, `app.db`
 - never modifies kstuff / ShadowMount / OnionHEN files
 - never starts itself (no persistent install)
@@ -57,5 +58,5 @@
 
 ## 7. Scope
 
-Own console, single player, self-built payload. No online or competitive use is planned, and the
-test console has no PSN access.
+Own console, single player, self-built payload. No online or competitive use, and requests to use
+it in online shooters (COD and similar) are declined. The test console has no PSN access.
