@@ -86,7 +86,7 @@ static int test_default_profile_file(void)
     CHECK(!strcmp(b.author, "mkb-global"));
     CHECK(b.has_title && !strcmp(b.title_id, "*"));
 
-    CHECK(b.mouse.sensitivity > 2.9f && b.mouse.sensitivity < 3.1f);
+    CHECK(b.mouse.sensitivity > 5.9f && b.mouse.sensitivity < 6.1f);
     CHECK(b.mouse.ads_multiplier > 0.4f && b.mouse.ads_multiplier < 0.5f);
     CHECK(b.mouse.invert_y == false);
 
