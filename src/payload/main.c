@@ -23,6 +23,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+
 #include "app/gta6.h"
 #include "app/state.h"
 #include "common/log.h"
@@ -41,6 +45,43 @@
 #define MODE_PATH LOG_DIR "/mode"
 #define LOCK_PATH LOG_DIR "/lock"
 #define FRAME_MS 8 /* ~125 Hz injection */
+
+/* PS5 system notification (libkernel; no public header). Layout used by the
+ * payload SDK and the VI-Patch payload. */
+typedef struct { char pad[45]; char msg[3075]; } kmsg_t;
+extern int sceKernelSendNotificationRequest(int, kmsg_t *, size_t, int);
+
+static void ps5_notify(const char *text)
+{
+    kmsg_t n;
+    memset(&n, 0, sizeof(n));
+    snprintf(n.msg, sizeof(n.msg), "%s", text);
+    sceKernelSendNotificationRequest(0, &n, sizeof(n), 0);
+}
+
+/* Best-effort LAN address: no packets are sent for a connected UDP socket. */
+static int local_ipv4(char *out, size_t n)
+{
+    int s = socket(AF_INET, SOCK_DGRAM, 0);
+    if (s < 0) return -1;
+
+    struct sockaddr_in dst;
+    memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET;
+    dst.sin_port = htons(53);
+    inet_pton(AF_INET, "8.8.8.8", &dst.sin_addr);
+
+    if (connect(s, (struct sockaddr *)&dst, sizeof(dst)) != 0) {
+        close(s);
+        return -1;
+    }
+    struct sockaddr_in me;
+    socklen_t len = sizeof(me);
+    int ok = getsockname(s, (struct sockaddr *)&me, &len) == 0;
+    close(s);
+    if (!ok) return -1;
+    return inet_ntop(AF_INET, &me.sin_addr, out, (socklen_t)n) ? 0 : -1;
+}
 
 static void sleep_ms(unsigned ms)
 {
@@ -397,6 +438,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
     wctx.allow_write = have_cfg ? cfg_bool(&file, "webui", "allow_write", false) : false;
 
     bool web_on = have_cfg ? cfg_bool(&file, "webui", "enabled", true) : true;
+    static char dash_msg[512];
+    bool dash_ready = false;
     if (web_on) {
         const char *bind_addr = have_cfg ? cfg_str(&file, "webui", "bind", "127.0.0.1") : "127.0.0.1";
         const char *token = have_cfg ? cfg_str(&file, "webui", "token", "") : "";
@@ -412,6 +455,20 @@ static int mode_run(const char *config_path, const char *secs_arg)
         }
         if (bound > 0) log_info("web ui: http://%s:%d/", bind_addr, bound);
         else log_warn("web ui: could not start on %s:%d (%d)", bind_addr, want, bound);
+
+        if (bound > 0 && web_on) {
+            char host[64];
+            const char *shown = bind_addr;
+            if (!strcmp(bind_addr, "0.0.0.0") || !strcmp(bind_addr, "::")) {
+                if (local_ipv4(host, sizeof(host)) == 0) shown = host;
+            }
+            snprintf(dash_msg, sizeof(dash_msg),
+                     "mkb-global ready\nhttp://%s:%d/\ntoken: %s",
+                     shown, bound, (token && *token) ? token : "(none)");
+            ps5_notify(dash_msg);   /* shown again after 4 s */
+            dash_ready = true;
+            log_info("dashboard notification: %s", dash_msg);
+        }
     }
 
     if (vpad_init() != 0) { http_server_stop(); usb_close(kbd ? kbd : &devs[0]); return 1; }
@@ -504,6 +561,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
     time_t start = time(NULL), last_stats = start;
 
     while (!g_stop) {
+        if (dash_ready && time(NULL) - start >= 4 && dash_msg[0]) {
+            static bool repeated;
+            if (!repeated) { repeated = true; ps5_notify(dash_msg); }
+        }
         if (max_seconds && (unsigned)(time(NULL) - start) >= max_seconds) break;
 
         /* ---- drain devices ------------------------------------------------ */

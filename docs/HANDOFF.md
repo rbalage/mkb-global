@@ -1,19 +1,19 @@
 # HANDOFF — current state
 
-> Last updated: 2026-11-29 · version 0.2.0
+> Last updated: 2026-11-29 · version 0.3.0
 
 ## Status
 
 | Area | State |
 |---|---|
-| Version | 0.2.0 (tag `v0.2.0`) |
+| Version | 0.3.0 (tag `v0.3.0`) |
 | Core payload | ✅ virtual pad + ugen input + mapping + guards |
 | Input devices validated | ✅ one USB keyboard dongle and one mouse dongle (VID:PID allow-list) |
-| Test suites | ✅ 7 host suites, ASan/UBSan, aim golden files |
+| Test suites | ✅ 10 host suites, ASan/UBSan, aim golden files |
 | CI | ✅ host tests → payload build → artifacts; release workflow on tags |
 | Docs | ✅ architecture, safety, HID, VDI, bindings, test plan, roadmap, review |
 | Bindings schema + reference profile | ✅ `bindings/` |
-| Web dashboard (read-only) | ✅ live on port 8099, token auth, 9 host suites |
+| Web dashboard | ✅ live on port 8099, token auth, how-to card, startup notification |
 | Configuration API (write) | ✅ v0.3 W2: validated, atomic, hot-applied |
 | Overlay menu | 🧭 v1.0 |
 
@@ -65,10 +65,10 @@ local payload list. Its behaviour comes from `/data/mkb/mode` (`run` = until sto
 ## Mini-games
 
 A velocity model cannot hold a stick position, so GTA VI hotwiring (both sticks held inside an
-arc) was impossible. `[analog]` solves it: hold `Left Alt`, the mouse becomes an absolute stick
-and the left stick mirrors it; release recentres. A noise gate plus a settle lock freezes the
-position after 160 ms so hand tremor cannot break the contact, and the arrow keys nudge it in
-exact steps. See `docs/GTA6.md`.
+arc) was impossible. `[analog]` solves it: hold `Left Alt`, the mouse becomes an absolute **right**
+stick and locks after 160 ms (noise gate + settle lock), while the **left** stick is independent
+(WASD coarse, arrows fine). GTA VI picks a separate spot for each stick, so mirroring was not
+enough. Gain is deliberately low (0.10) so the target ring is reachable. See `docs/GTA6.md`.
 
 ## Faster game restarts (testing)
 
@@ -79,10 +79,16 @@ patches at launch). Enabled here: skip intro logos, 60 FPS, 1080p, first person,
 close-game fix. Memory only — a reboot clears everything. Start order after a reboot:
 **VI-Patch → mkb-global → GTA VI**.
 
+## Startup notification
+
+When the web server is up the payload sends a system notification with the dashboard URL and
+token, and repeats it after 4 s (~8 s visible). The LAN address comes from a connected UDP
+socket; the same text is logged.
+
 ## Next step
 
-v0.3 W3: `/api/bindings` (list/save JSON profiles, schema validation), then W4: key capture
-and the full editor page.
+v0.3 W3/W4: `/api/bindings` (list/save JSON profiles, schema validation), key capture and the
+full editor page; then v0.4 community hub.
 
 ## Decisions
 

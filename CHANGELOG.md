@@ -5,39 +5,50 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 
 ## [Unreleased]
 
+### Planned
+- In-game overlay menu (after the local web UI)
+- Community binding hub: `bindings/index.json`, download + checksum cache
+- Automatic profile switch by title id
+- Binding editor in the UI (v0.3 W3/W4)
+
+## [0.3.0] — 2026-11-29
+
 ### Added
 - Automatic vehicle detection for GTA VI (title/version-locked flag read, manual `V` fallback):
   background watcher, bounded pid scan, 250 ms flag polling
 - Single-instance lock so duplicate payloads cannot starve the input loop
 - ugen endpoint retirement for nodes that never carry input data
-- Read-only local web dashboard: embedded page, `GET /api/version`, `GET /api/state`
-  (live pad, counters, devices), optional LAN bind with token authentication
+- Local web dashboard: embedded page, `GET /api/version`, `GET /api/state` (live pad, counters,
+  devices), optional LAN bind with token authentication
+- **Startup notification** with the dashboard address, shown at launch and again after 4 s
+- Dashboard **How to use** card: controls, vehicle mode, hotwire steps, troubleshooting
 - HTTP server module with a request parser, JSON escaping and host tests
 - Configuration API: `GET/PUT /api/config` with type/range validation, atomic save and hot apply
 - Dashboard: smoothed stick animation (8 Hz polling interpolated at 60 fps)
 - Aim: velocity-based model (counts/ms, frame-rate independent), radial stick shaping with a
   dead-zone lift, vertical ratio (`mouse.y_ratio`), attack/release filter (`mouse.smoothing`)
+- **Absolute stick mode** for mini-games: hold `Left Alt` and the mouse holds a stick position
+  instead of returning to centre; configurable in `[analog]`, hot-reloads, shown as `analog` in
+  the dashboard. A noise gate plus a settle lock keeps the right stick perfectly still while a
+  meter fills; the left stick is independent (WASD coarse, arrows fine) because GTA VI picks a
+  separate spot for each stick. The default gain is deliberately low (0.10) so a normal mouse
+  movement can reach the target ring instead of pinning the stick to the rim
 - Payload Manager local slot installer (`/data/pldmgr/payloads/local/mkb-global/`)
 - Injection rate raised to 125 Hz (8 ms) to reduce sampling jitter
-- **Absolute stick mode** for mini-games: hold `Left Alt` and the mouse holds a stick position
-  instead of returning to centre; the left stick mirrors it (GTA VI hotwiring). Configurable in
-  `[analog]`, hot-reloads, shown as `analog` in the dashboard. A noise gate plus a settle lock
-  keeps the right stick perfectly still while a meter fills; the left stick is independent
-  (WASD coarse, arrows fine) because GTA VI picks a separate spot for each stick. The default
-  gain is deliberately low (0.10) so a normal mouse movement can reach the target ring instead
-  of pinning the stick to the rim
 
 ### Changed
 - Physical controllers must be off while using mouse + keyboard (documented; the virtual pad is
   not controller 1 when a real pad is connected)
-- Vehicle watcher scans a wider pid range and reports scan timing when the game is absent
+- Vehicle watcher scans a wider pid range and identifies the game by title id
+  (`sceKernelGetAppInfo`) instead of an `eboot.bin` name match
+- The payload logs the dashboard URL and repeats the notification after 4 s
 
-### Planned
-- Automatic vehicle detection to replace the **temporary** manual `V` toggle (issue #5)
-- In-game overlay menu (after the local web UI)
-- Community binding hub: `bindings/index.json`, download + checksum cache
-- Automatic profile switch by title id
-- Vehicle auto-detection research (game memory), manual toggle stays as fallback
+### Fixed
+- Stale instance lock after a reboot no longer blocks the payload (boot id in the lock file)
+- `stop` resets the mode file to `run`, so the next launch always starts
+- Dashboard sliders looked up unprefixed config keys and never populated; the Save button also
+  sent `mouse.*` for every slider. Both fixed; an **Analog gain** slider was added
+- Manual `V` toggle debounced (400 ms) so one key press is one switch
 
 ## [0.2.0] — 2026-11-29
 

@@ -36,7 +36,7 @@ same endpoints and JSON model.
 
 ```json
 {
-  "mode": "on_foot|vehicle",
+  "mode": "on_foot|vehicle|analog",
   "pad": { "buttons": 16384, "lx": 128, "ly": 128, "rx": 140, "ry": 120 },
   "input": { "keyboard": true, "mouse": true, "reports": 1234 },
   "stats": { "frames": 54035, "fps": 60.0, "submit_fail": 0 },
@@ -61,10 +61,20 @@ Body: a profile valid against `bindings/schema.json`. Written to
 `/data/mkb/bindings/<id>.json` atomically (temp file + rename). Invalid JSON or unknown buttons →
 400 with the field path.
 
+## Startup notification
+
+When the HTTP server is up, the payload sends a system notification with the dashboard address
+and token, and repeats it after 4 seconds (roughly 8 seconds of visibility). The LAN address is
+resolved with a connected UDP socket, so no traffic is sent and no DNS is needed; a bind address
+other than `0.0.0.0` is used as-is. The same text goes to `mkb.log`.
+
 ## UI (single page, no build step)
 
 - **Dashboard:** device status, current mode, live pad visualisation, fps/frames.
-- **Aim:** sensitivity, ADS multiplier, curve, deadzone, invert — sliders with instant apply.
+- **Aim:** sensitivity, ADS multiplier, curve, deadzone, vertical ratio, smoothing, analog gain —
+  sliders with instant apply.
+- **How to use:** a full card with the controls, vehicle mode, hotwire steps and troubleshooting
+  (no input in game / "no controller connected").
 - **Bindings:** key capture (“press a key”), per-action rows, vehicle section, save/export.
 - **Profiles:** list, load, duplicate, export JSON, import JSON.
 - Vanilla HTML/CSS/JS, embedded as a string in the payload; ~30 KB, no external requests.
@@ -77,7 +87,7 @@ Body: a profile valid against `bindings/schema.json`. Written to
 
 ## Delivery plan
 
-**W1 and W2 are implemented**: embedded dashboard with smoothed stick animation (poll 8 Hz,
+**W1 and W2 are implemented (v0.3.0)**: embedded dashboard with smoothed stick animation (poll 8 Hz,
 interpolated at 60 fps), live state, token enforcement, and a validated configuration API
 (`GET/PUT /api/config`). Writes are atomic (`config.ini.tmp` + rename) and are hot-applied by the
 input loop within a second. Tests cover the parser, routes, JSON shape, ranges and the 403 path.
@@ -87,4 +97,4 @@ input loop within a second. Tests cover the parser, routes, JSON shape, ranges a
 | W1 | ✅ HTTP server module + request parser + `/api/version`, `/api/state`, read-only dashboard |
 | W2 | ✅ `/api/config` read/write, range/type validation, atomic save, hot apply |
 | W3 | `/api/bindings` list/save with schema validation |
-| W4 | 🟡 dashboard + aim sliders (incl. smoothing) done; key capture and profile import/export next |
+| W4 | 🟡 dashboard, aim + analog sliders, how-to card done; key capture and profile import/export next |

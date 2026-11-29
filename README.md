@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-0.2.0-ff5ad0">
+  <img alt="version" src="https://img.shields.io/badge/version-0.3.0-ff5ad0">
   <a href="https://github.com/rbalage/mkb-global/actions/workflows/build.yml"><img alt="build" src="https://github.com/rbalage/mkb-global/actions/workflows/build.yml/badge.svg"></a>
   <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-2af0ff">
   <img alt="platform" src="https://img.shields.io/badge/platform-PS5-1f2a45">
@@ -47,8 +47,8 @@ interface exists.
 | Safety guards (stuck key, pad re-registration) | ✅ |
 | In-game overlay menu | 🧭 planned |
 | Community binding hub + download | 🧭 planned |
-| Local web dashboard (live pad, stats, token auth) | ✅ read-only |
-| Configuration editing in the UI (aim sliders) | ✅ v0.3 W2 |
+| Local web dashboard (live pad, stats, how-to, token auth) | ✅ |
+| Configuration editing in the UI (aim + analog gain, hot reload) | ✅ v0.3 W2 |
 | Binding editor in the UI | 🧭 v0.3 W3/W4 |
 | Automatic profile switch by title id | 🧭 planned |
 
@@ -76,7 +76,7 @@ before upload.
    payload claims only allow-listed devices and reads their interrupt endpoints.
 2. **Mapping** — keys become buttons, mouse motion becomes the right stick, with curves and
    per-title profiles.
-3. **Output** — a virtual DualSense is registered through `/dev/hid` and injected at 60 Hz.
+3. **Output** — a virtual DualSense is registered through `/dev/hid` and injected at 125 Hz.
    On exit the pad is removed; a reboot leaves no trace.
 
 ## Default bindings
@@ -103,14 +103,16 @@ PS5_IP=<console-ip> ./scripts/fetch-logs.sh
 ```
 
 On the console, `mkb.elf` reads its mode from `/data/mkb/mode` (a payload loader cannot pass
-arguments), for example `run 900` or `vpad-test`. It can also be dropped into Payload Manager as a
+arguments), for example `run 900` or `vpad-test`. At launch the console shows a system
+notification with the dashboard address (shown again after 4 s), so you do not have to look up the
+console's IP. It can also be dropped into Payload Manager as a
 local payload (`/data/pldmgr/payloads/local/mkb-global/`). Step-by-step:
 [`docs/FIRST-RUN.md`](docs/FIRST-RUN.md).
 
 Run the tests without any console:
 
 ```bash
-make -C tests/host test          # 7 suites
+make -C tests/host test          # 10 suites
 make -C tests/host clean test SAN=1
 make -C tools/sim check          # aim golden files
 ```
@@ -123,7 +125,7 @@ make -C tools/sim check          # aim golden files
 | [docs/HID.md](docs/HID.md) | report formats, ugen transport, probing |
 | [docs/GTA6.md](docs/GTA6.md) | automatic vehicle detection (RVAs, safety, credits) |
 | [docs/BINDINGS.md](docs/BINDINGS.md) | profile format, community hub, menu plan |
-| [docs/WEBUI.md](docs/WEBUI.md) | web UI endpoints, security model, delivery plan |
+| [docs/WEBUI.md](docs/WEBUI.md) | web UI endpoints, security model, how-to card, delivery plan |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | release plan and research items |
 | [docs/SAFETY.md](docs/SAFETY.md) | risks, rollback, recovery |
 | [docs/VDI.md](docs/VDI.md) | virtual-device interface notes |

@@ -2,7 +2,7 @@
 
 > Product plan. “Done” means implemented **and** covered by tests or hardware evidence.
 
-## v0.2 — core (current)
+## v0.2 — core (shipped)
 
 - [x] Virtual DualSense over `/dev/hid`
 - [x] USB HID input over `ugen` with allow-list
@@ -14,17 +14,21 @@
 - [x] Host test suites, sanitizers, golden aim files, CI
 - [x] Documentation, safety contract, binding schema
 
-## v0.3 — configuration surface
+## v0.3 — configuration surface (shipped 2026-11-29)
 
 **Goal:** configure everything without a rebuild, from a phone or PC.
 
-- [ ] Local web UI served by the payload (default port, opt-in)
-  - live pad preview (sticks/buttons), key capture, sliders with instant effect
-  - import/export JSON profiles, “save as profile”
+- [x] Local web UI served by the payload (default port, opt-in)
+  - live pad preview (sticks/buttons), sliders with instant effect
+  - **how-to card** with controls, vehicle mode, hotwire steps, troubleshooting
+  - **startup notification** with the dashboard address (~8 s)
+- [x] Aim controls: velocity model, radial shaping, ADS, dead zone, vertical ratio, smoothing
+- [x] Analog (mini-game) controls: gain, max, gate, settle lock, step, rate, mirror
+- [x] Payload Manager local slot
 - [ ] Bindings loader: JSON profiles from `/data/mkb/bindings/`
+- [ ] Key capture and profile import/export
 - [ ] Key-name parsing (`space`, `e`, `up`, `0x2C`) and validation
-- [ ] Errors surfaced as on-screen notifications (non-blocking)
-- [ ] Mobile-friendly layout, Hungarian + English strings
+- [ ] Mobile layout, Hungarian + English strings
 
 **Why before the overlay:** it delivers most of the value with zero graphics risk.
 
@@ -40,11 +44,12 @@
 
 - [ ] Read foreground title id → auto-load `<title_id>.json`
 - [ ] Per-game “mode” presets (on foot / vehicle / menu)
-- [ ] **Replace the temporary manual `V` toggle with automatic vehicle detection** — primary goal
+- [x] **Replace the temporary manual `V` toggle with automatic vehicle detection** — shipped in
+      v0.3.0 for GTA VI (title-id lookup + flag read); `V` remains as fallback
       - approach A: read the game's vehicle state (title-specific memory research, like the FPS patch)
       - approach B: infer from game output (trigger effects / haptics) if exposed to a virtual pad
       - acceptance: no key press needed when entering or leaving a vehicle; `V` remains as fallback
-      - tracked in [#5](https://github.com/rbalage/mkb-global/issues/5)
+      - verified on hardware; tracked in [#5](https://github.com/rbalage/mkb-global/issues/5)
 - [ ] Latency instrumentation and a published measurement method
 
 ## v1.0 — in-game overlay menu

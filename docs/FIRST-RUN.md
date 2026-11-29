@@ -12,7 +12,8 @@ For the first hardware session. Use a **spare** keyboard/mouse. Nothing here wri
 - [ ] `elfldr` available (payload manager entry or `/data/pldgr`… whichever manager you use)
 - [ ] Latest artifacts: `dist/mkb.elf`, `dist/mkb-probe.elf` (or build locally)
 - [ ] Recovery PUP on a USB stick, just in case (Safe Mode path)
-- [ ] Know your console address; use it as `PS5_IP`
+- [ ] Know your console address; use it as `PS5_IP` (or read it from the startup notification,
+      which shows the dashboard URL and token)
 
 ## 1. S0 — environment probe
 
