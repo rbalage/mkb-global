@@ -1,12 +1,12 @@
 # HANDOFF — current state
 
-> Last updated: 2026-11-29 · version 0.3.0
+> Last updated: 2026-11-29 · version 0.3.1
 
 ## Status
 
 | Area | State |
 |---|---|
-| Version | 0.3.0 (tag `v0.3.0`) |
+| Version | 0.3.1 (tag `v0.3.1`) |
 | Core payload | ✅ virtual pad + ugen input + mapping + guards |
 | Input devices validated | ✅ one USB keyboard dongle and one mouse dongle (VID:PID allow-list) |
 | Test suites | ✅ 10 host suites, ASan/UBSan, aim golden files |
@@ -26,6 +26,12 @@
 - Keyboard, mouse buttons, sticks and the vehicle toggle all reach the game.
 - GTA VI automatic vehicle mode verified in game (flag read, ON on entering, OFF on exit).
 - Absolute stick mode (`Left Alt`) reaches the game as both sticks; used for mini-games.
+- v0.3.1 feedback round: auto vehicle detection, hotwire, on-foot mouse buttons, vehicle mouse
+  mapping (LMB = R1 fire, RMB = L1 aim, middle = L1 wheel), dashboard reads/writes, PS5 config
+  notification, 6.0 default sensitivity (7.8 tuned on the test console) — all confirmed by the
+  user. GTA VI profile mouse override disabled (`apply_mouse = 0`) so the setting survives restarts.
+- `/api/bindings` stack-overflow crash found and fixed on hardware; 64 KB-stack regression test.
+- Payload Manager source added on the console (id `source_6e1153cf`) with the SVG icon catalog.
 - Frame-rate unlock (external payload) coexisted with the loop.
 
 ## Known limits
