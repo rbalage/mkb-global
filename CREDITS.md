@@ -24,6 +24,14 @@ A `/dev/hid` ioctl-út feltárását a közösség **FGG-XSense** munkájának t
 | **Payload Manager (pldmgr)** | itsPLK | — | payload kezelés |
 | **ShadowMount+** | drakmor | — | FPKG mount / backport (nem része a projektnek) |
 
+## Kapcsolódó projekt
+
+| Projekt | Szerző | Licenc | Viszony |
+|---|---|---|---|
+| **PS5-KBM-Bridge** | coru182 | GPL-3.0 | azonos célú, érettebb projekt; ha kódot vagy profil-adatot veszünk át, itt jelöljük |
+
+Részletes összehasonlítás: `docs/REVIEW-PS5-KBM-BRIDGE.md`.
+
 ## Jogi / etikai megjegyzés
 
 - A projekt **saját konzolon, single-player** használatra készül; online/verseny célú

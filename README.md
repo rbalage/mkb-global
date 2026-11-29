@@ -146,4 +146,5 @@ Virtual-device research and prior art: **FGG-XSense**, **AnyController**, **Poor
 Ghostcontrol**, **Ghostpad**. Tooling: **ps5-payload-sdk**, **elfldr**, **ftpsrv**.
 See [CREDITS.md](CREDITS.md).
 
-GPL-3.0-or-later — see [LICENSE](LICENSE). Single-player, own-console use only.
+GPL-3.0-or-later — see [LICENSE](LICENSE). Prior art and data credits: [CREDITS.md](CREDITS.md).
+Single-player, own-console use only.
