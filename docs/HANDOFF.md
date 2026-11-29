@@ -36,6 +36,16 @@
    sprint.
 4. The HID descriptor parser is tested but not yet wired to the transport.
 
+## Runtime hardening
+
+- **Single instance:** `run` takes `/data/mkb/lock` (pid + liveness check). A second launch exits
+  with a clear message — this fixed duplicate payloads fighting over the web port and starving
+  the input loop.
+- **Vehicle watcher:** runs in its own thread, bounded pid scan (50…600 by default) with a 5 s
+  back-off when the game is absent, publishes the flag; the 8 ms input loop only reads it.
+- **Endpoint retirement:** ugen nodes that never carry data are closed after a few errors instead
+  of being treated as a lost device.
+
 ## Camera feel
 
 Right-stick output is filtered with an attack/release curve (`mouse.smoothing`, default 0.6) and
