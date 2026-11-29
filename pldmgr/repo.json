@@ -12,7 +12,8 @@
       "category": "Input",
       "icon_key": "mkb-global",
       "details_url": "https://github.com/rbalage/mkb-global",
-      "last_update": "2026-11-29"
+      "last_update": "2026-11-29",
+      "checksum": "a773f95a1728f38ffb51c008d403eea33e0230e18fab0bf985c96a2494e98ca7"
     }
   ]
 }
