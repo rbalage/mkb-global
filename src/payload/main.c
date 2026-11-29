@@ -514,7 +514,12 @@ static int mode_run(const char *config_path, const char *secs_arg)
         {
             /* V toggles vehicle mode (edge triggered) */
             bool v_now = key_down(kst.keys, 0x19);
-            if (v_now && !prev_v) {
+            static long long last_v_ms;
+            struct timespec vt;
+            clock_gettime(CLOCK_MONOTONIC, &vt);
+            long long v_ms = (long long)vt.tv_sec * 1000 + vt.tv_nsec / 1000000;
+            if (v_now && !prev_v && v_ms - last_v_ms > 400) {
+                last_v_ms = v_ms;
                 vehicle_mode = !vehicle_mode;
                 msmooth.x = msmooth.y = 0.0f;
                 state_set_mode(vehicle_mode);
