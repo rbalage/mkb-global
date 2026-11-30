@@ -67,6 +67,8 @@ static int test_defaults(void)
     CHECK(b.mod_ctrl == 0x2000u);        /* Circle */
     CHECK(b.mb[0].pad == 0x200u);        /* R2 */
     CHECK(b.vehicle.throttle == 0x1A);   /* w */
+    CHECK(b.movement.up == 0x1A && b.movement.down == 0x16);
+    CHECK(b.movement.left == 0x04 && b.movement.right == 0x07);
     return 0;
 }
 
@@ -148,6 +150,9 @@ static int test_invalid(void)
         "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":[],\"mouse\":{\"sens\":1}}",
         /* wrong type */
         "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":{}}",
+        /* invalid movement key */
+        "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":[],"
+        "\"movement\":{\"up\":\"wat\"}}",
         /* duplicate key in keys[] */
         "{\"schema\":1,\"id\":\"x1\",\"name\":\"x\",\"keys\":["
         "{\"key\":\"a\",\"button\":\"cross\"},{\"key\":\"a\",\"button\":\"circle\"}]}",
@@ -177,6 +182,21 @@ static int test_invalid(void)
     for (size_t i = 0; i < sizeof(profiles) / sizeof(profiles[0]); i++) {
         if (expect_fail(profiles[i], "profile")) return 1;
     }
+    return 0;
+}
+
+static int test_movement(void)
+{
+    const char *prof =
+        "{\"schema\":1,\"id\":\"azerty\",\"name\":\"AZERTY\",\"keys\":[],"
+        "\"movement\":{\"up\":\"z\",\"down\":\"s\",\"left\":\"q\",\"right\":\"d\"}}";
+    binding_t b;
+    char err[128];
+    CHECK(binding_parse(prof, &b, err, sizeof(err)) == 0);
+    CHECK(b.movement.up == 0x1D);     /* z */
+    CHECK(b.movement.down == 0x16);   /* s */
+    CHECK(b.movement.left == 0x14);   /* q */
+    CHECK(b.movement.right == 0x07);  /* d */
     return 0;
 }
 
@@ -230,6 +250,7 @@ int main(void)
     if (test_defaults()) return 1;
     if (test_default_profile_file()) return 1;
     if (test_invalid()) return 1;
+    if (test_movement()) return 1;
     if (test_store()) return 1;
     printf("test_bindings: OK\n");
     return 0;

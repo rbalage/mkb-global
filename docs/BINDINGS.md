@@ -12,6 +12,14 @@
 - **JSON binding profiles**: `/data/mkb/bindings/<id>.json`, validated against
   `bindings/schema.json`, loaded by the input loop. `[bindings] active = <id>` selects one;
   empty means the built-in layout. Edits to the active file are picked up within a second.
+- **Movement keys** are part of the profile (`movement.up/down/left/right`), so AZERTY (`z/q/s/d`)
+  and other layouts work without touching the firmware.
+- **Mouse buttons** left/right/middle/side1/side2 can be mapped to any pad button (with an analog
+  value for triggers).
+- Shipped profiles: `gta6.json` (tuned on GTA VI, auto-selected for `PPSA38500`) and
+  `ps5-default.json` (generic GTA-oriented baseline). Any game can have a custom profile; create
+  or import it in the dashboard and activate it. Automatic selection for titles other than GTA VI
+  is planned.
 - The dashboard lists profiles and can activate, edit, delete and import them
   (`GET/PUT/DELETE /api/bindings/<id>`, `POST /api/bindings/<id>/activate`)
 - Built-in default key table (`space`=Cross, `e`=Square, `f`=Triangle, `c`=R1,
@@ -29,7 +37,8 @@ See `bindings/schema.json` and `bindings/ps5-default.json`. A profile is pure da
   "game": { "title_id": "PPSA38500", "versions": ["01.002.001"] },
   "mouse": { "sensitivity": 3.0, "ads_multiplier": 0.45 },
   "keys": [{ "key": "space", "button": "cross" }],
-  "modifiers": { "shift": "l3", "ctrl": "circle" }
+  "modifiers": { "shift": "l3", "ctrl": "circle" },
+  "movement": { "up": "w", "down": "s", "left": "a", "right": "d" }
 }
 ```
 
@@ -39,10 +48,13 @@ Resolution order when a game starts:
 bundled defaults
   → [bindings] active = <id>                (implemented; dashboard/API)
   → [bindings] auto: <title_id>.json, or any profile whose game.title_id matches
-                                              (implemented for GTA VI; watcher title)
+                                              (implemented for GTA VI; generic titles planned)
   → community profile installed via the UI  (implemented; browser + SHA-256)
   → /data/mkb/config.ini [profile:<title_id>] (legacy, still honoured)
 ```
+
+Creating a profile for another game: copy `ps5-default.json`, set `id`, `game.title_id` and the
+keys/movement, import it in the dashboard and press **use**. The payload applies it immediately.
 
 ## 3. Community hub (planned)
 

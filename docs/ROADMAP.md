@@ -32,17 +32,23 @@
 
 **Why before the overlay:** it delivers most of the value with zero graphics risk.
 
-## v0.4 — community hub
+## v0.4 — profiles for every game
 
 - [x] `bindings/index.json` with id, title id, author, version, checksum
 - [x] Browser-side download + SHA-256 verification + install (no TLS in the payload)
+- [x] Movement keys in the profile (`movement.*`) for AZERTY and custom layouts
+- [x] Mouse side buttons (side1/side2) in the profile
+- [ ] **Generic per-title auto-selection**: read the foreground title id and load
+      `<title_id>.json` (currently GTA VI-only through the vehicle watcher)
+      — [#9](https://github.com/rbalage/mkb-global/issues/9)
+- [ ] **Full dashboard editor**: movement + mouse-button sections, per-action rows, new-profile
+      wizard — [#10](https://github.com/rbalage/mkb-global/issues/10)
+- [ ] Seed profiles for common genres (third-person, racing, shooter)
 - [ ] Submission + review flow (issue form → PR, CI schema validation)
 - [ ] “Report a broken binding” path
-- [ ] Curated defaults per genre (shooter, racing, third-person)
 
-## v0.5 — automation
+## v0.5 — automation and feel
 
-- [ ] Read foreground title id → auto-load `<title_id>.json`
 - [ ] Per-game “mode” presets (on foot / vehicle / menu)
 - [x] **Replace the temporary manual `V` toggle with automatic vehicle detection** — shipped in
       v0.3.0 for GTA VI (title-id lookup + flag read); `V` remains as fallback
@@ -53,7 +59,13 @@
 - [ ] **Pause / map layer** — switch to a menu layer automatically (WASD / d-pad navigation) when
       the game pauses or the map opens, instead of staying in the on-foot layer
       (community request, see feedback table below)
+- [ ] **Mouse-as-left-stick** option: walk/steer with the mouse (community request)
+      — [#11](https://github.com/rbalage/mkb-global/issues/11)
+- [ ] **Gyro aiming research**: translate mouse motion into the virtual DualSense motion report,
+      so games with gyro support can use it — [#8](https://github.com/rbalage/mkb-global/issues/8)
 - [ ] Latency instrumentation and a published measurement method
+- [ ] USB_FS transport / force_bind spike (hardware validation; removes the replug and
+      controller-slot limitations)
 
 ## v1.0 — in-game overlay menu
 
@@ -84,6 +96,10 @@ Source: the v0.2.0 announcement thread on r/PS5_Jailbreak (2026-11-29).
 | Automatic on-foot / vehicle / pause-map layer switching | u/Secret_Ad7968 | vehicle shipped in v0.3.0; pause/map planned in v0.5 |
 | "Can I play COD online?" | u/Mysterious-Pay-517 | **No** — online/competitive use is out of scope (ban risk) |
 | Aiming with a mouse instead of a controller | u/FrizzIeFry | core use case, no action |
+| Universal remap: right stick + triggers to the mouse, other controls to keys | u/dushyantdk | core mapping exists; full editor in v0.4 (#10) |
+| Key customization for AZERTY and other layouts | u/dozhwal | movement keys added (profile `movement.*`); editor section in v0.4 |
+| Gyro aiming with a controller | u/beansontoast907 | research backlog (#8) |
+| Mouse for walking/steering, not just aiming | u/user41600 | planned option (#11) |
 
 ## Explicitly out of scope
 

@@ -305,7 +305,7 @@ static uint32_t binding_mouse_buttons(const binding_t *b, uint8_t pressed,
 {
     uint32_t bits = 0;
     *l2 = *r2 = 0;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < BINDING_MOUSE_BUTTONS; i++) {
         if (!(pressed & (1u << i))) continue;
         bits |= b->mb[i].pad;
         if (b->mb[i].pad & PAD_BUTTON_R2) *r2 = b->mb[i].analog;
@@ -794,8 +794,10 @@ static int mode_run(const char *config_path, const char *secs_arg)
                     /* GTA VI picks an independent spot for each stick, so the
                      * left stick needs its own control: WASD pushes it (coarse)
                      * and the arrows nudge it (fine). It stays where it is left. */
-                    int wx = key_down(kst.keys, 0x07) - key_down(kst.keys, 0x04); /* D - A */
-                    int wy = key_down(kst.keys, 0x16) - key_down(kst.keys, 0x1A); /* S - W */
+                    int wx = key_down(kst.keys, bind.movement.right) -
+                             key_down(kst.keys, bind.movement.left);
+                    int wy = key_down(kst.keys, bind.movement.down) -
+                             key_down(kst.keys, bind.movement.up);
                     float mvx = 0.0f, mvy = 0.0f;
                     if (wx || wy) {
                         float n = (wx && wy) ? 0.7071f : 1.0f;
@@ -853,7 +855,9 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 ads = (mouse_buttons & 0x02) != 0;
                 buttons |= binding_mouse_buttons(&bind, mouse_buttons, &in.l2, &in.r2);
 
-                mapping_left_stick(kst.keys, &in.left_x, &in.left_y);
+                mapping_left_stick_ex(kst.keys, bind.movement.up, bind.movement.down,
+                                          bind.movement.left, bind.movement.right,
+                                          &in.left_x, &in.left_y);
                 mouse_step_velocity(&acc, &cfg, ads, (float)dt_ms, &msmooth, &in.right_x, &in.right_y);
             }
 

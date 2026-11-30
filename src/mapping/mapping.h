@@ -105,4 +105,9 @@ uint32_t mapping_modifiers(uint8_t modifiers);
  * contributed; writes 0..255 values either way. */
 bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y);
 
+/* Same, with profile-defined movement keys (AZERTY, custom layouts). */
+bool mapping_left_stick_ex(const uint8_t keys[6], uint8_t up, uint8_t down,
+                           uint8_t left, uint8_t right,
+                           uint8_t *out_x, uint8_t *out_y);
+
 #endif /* MKB_MAPPING_H */

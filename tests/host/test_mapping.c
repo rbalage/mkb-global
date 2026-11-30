@@ -312,6 +312,15 @@ static int test_extreme(void)
     return 0;
 }
 
+static int test_custom_left(void)
+{
+    uint8_t keys[6] = { 0x1D, 0x14, 0, 0, 0, 0 };  /* z + q (AZERTY) */
+    uint8_t x = 128, y = 128;
+    CHECK(mapping_left_stick_ex(keys, 0x1D, 0x16, 0x14, 0x07, &x, &y) == true);
+    CHECK(x == 38 && y == 38);   /* diagonal up-left, 1/sqrt(2) */
+    return 0;
+}
+
 int main(void)
 {
     if (test_defaults()) return 1;
@@ -323,6 +332,7 @@ int main(void)
     if (test_invert_y()) return 1;
     if (test_buttons()) return 1;
     if (test_left_stick()) return 1;
+    if (test_custom_left()) return 1;
     if (test_smoothing()) return 1;
     if (test_velocity()) return 1;
     if (test_hold()) return 1;

@@ -91,6 +91,17 @@
         "steer_right": { "type": "string" }
       }
     },
+    "movement": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "On-foot left stick keys (default W/S/A/D; use Z/Q/S/D for AZERTY)",
+      "properties": {
+        "up": { "type": "string" },
+        "down": { "type": "string" },
+        "left": { "type": "string" },
+        "right": { "type": "string" }
+      }
+    },
     "tags": {
       "type": "array",
       "items": { "type": "string", "maxLength": 24 },

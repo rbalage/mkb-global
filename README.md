@@ -80,6 +80,20 @@ before upload.
 3. **Output** — a virtual DualSense is registered through `/dev/hid` and injected at 125 Hz.
    On exit the pad is removed; a reboot leaves no trace.
 
+## Profiles: GTA VI by default, any game with a custom profile
+
+Two profiles ship in [`bindings/`](bindings/):
+
+- **`gta6.json`** — the profile tuned on GTA VI (`PPSA38500`), auto-selected when the game is
+  detected.
+- **`ps5-default.json`** — the same GTA-oriented layout as a generic baseline (`title_id: *`).
+
+Any other game can get its own profile: create/import one in the dashboard (**Profiles** card →
+edit JSON or paste a profile), set `game.title_id`, and activate it. The dashboard's key capture
+adds keyboard bindings; movement keys (`movement.up/down/left/right`) support AZERTY and other
+layouts. Automatic selection by title is currently GTA VI-only (generic title detection is on the
+roadmap); for other titles, activate the profile from the dashboard.
+
 ## Default bindings
 
 | Input | Pad |

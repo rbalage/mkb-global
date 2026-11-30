@@ -41,6 +41,9 @@ typedef struct {
     struct { uint32_t pad; uint8_t analog; } mb[BINDING_MOUSE_BUTTONS];
 
     struct { uint8_t throttle, brake, steer_left, steer_right; } vehicle;
+
+    /* On-foot left stick (physical HID usages). Defaults: W/S/A/D. */
+    struct { uint8_t up, down, left, right; } movement;
 } binding_t;
 
 /* Built-in layout (identical to bindings/ps5-default.json). */

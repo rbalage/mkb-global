@@ -190,6 +190,11 @@ void binding_defaults(binding_t *b)
     b->vehicle.brake       = 0x16;  /* s */
     b->vehicle.steer_left  = 0x04;  /* a */
     b->vehicle.steer_right = 0x07;  /* d */
+
+    b->movement.up    = 0x1A;  /* w */
+    b->movement.down  = 0x16;  /* s */
+    b->movement.left  = 0x04;  /* a */
+    b->movement.right = 0x07;  /* d */
 }
 
 /* ---- validation helpers ------------------------------------------------- */
@@ -249,7 +254,7 @@ static int want_str(const jt_doc_t *d, int node, const char *field, size_t maxle
 
 static const char *const k_top_fields[] = {
     "schema", "id", "name", "author", "description", "game", "mouse",
-    "keys", "modifiers", "mouse_buttons", "vehicle", "tags", NULL
+    "keys", "modifiers", "mouse_buttons", "vehicle", "movement", "tags", NULL
 };
 static const char *const k_mouse_fields[] = {
     "sensitivity", "ads_multiplier", "curve", "deadzone", "max_step",
@@ -262,6 +267,7 @@ static const char *const k_mb_fields[] = { "pad", "analog", NULL };
 static const char *const k_vehicle_fields[] = {
     "throttle", "brake", "steer_left", "steer_right", NULL
 };
+static const char *const k_movement_fields[] = { "up", "down", "left", "right", NULL };
 static const char *const k_mb_names[BINDING_MOUSE_BUTTONS] = {
     "left", "right", "middle", "side1", "side2"
 };
@@ -509,6 +515,27 @@ static int binding_parse_doc(const char *text, binding_t *out, char *err,
             }
             out->mb[i].pad = mask;
             out->mb[i].analog = analog;
+        }
+    }
+
+    /* movement keys (on-foot left stick) */
+    n = jt_get(doc, root, "movement");
+    if (n >= 0) {
+        if (want_obj(doc, n, "movement", err, errlen) != 0) return -1;
+        if (check_keys(doc, n, k_movement_fields, "movement", err, errlen) != 0) return -1;
+        static const char *const names[4] = { "up", "down", "left", "right" };
+        uint8_t *dst[4] = { &out->movement.up, &out->movement.down,
+                            &out->movement.left, &out->movement.right };
+        for (int i = 0; i < 4; i++) {
+            int f = jt_get(doc, n, names[i]);
+            if (f < 0) continue;
+            char field[40];
+            snprintf(field, sizeof(field), "movement.%s", names[i]);
+            const char *v = NULL;
+            if (want_str(doc, f, field, 32, &v, err, errlen) != 0) return -1;
+            int usage = binding_key_usage(v);
+            if (usage < 0) return fail(err, errlen, field, "unknown HID usage");
+            *dst[i] = (uint8_t)usage;
         }
     }
 

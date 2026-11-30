@@ -154,13 +154,14 @@ static int key_held(const uint8_t keys[6], uint8_t usage)
     return 0;
 }
 
-bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y)
+bool mapping_left_stick_ex(const uint8_t keys[6], uint8_t up_key, uint8_t down_key,
+                           uint8_t left_key, uint8_t right_key,
+                           uint8_t *out_x, uint8_t *out_y)
 {
-    /* HID usages: W=0x1A, A=0x04, S=0x16, D=0x07 */
-    int up    = key_held(keys, 0x1A);
-    int down  = key_held(keys, 0x16);
-    int left  = key_held(keys, 0x04);
-    int right = key_held(keys, 0x07);
+    int up    = key_held(keys, up_key);
+    int down  = key_held(keys, down_key);
+    int left  = key_held(keys, left_key);
+    int right = key_held(keys, right_key);
 
     int dy = down - up;
     int dx = right - left;
@@ -171,6 +172,12 @@ bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y)
     *out_x = (uint8_t)(128 + dx * magnitude);
     *out_y = (uint8_t)(128 + dy * magnitude);
     return true;
+}
+
+bool mapping_left_stick(const uint8_t keys[6], uint8_t *out_x, uint8_t *out_y)
+{
+    /* HID usages: W=0x1A, A=0x04, S=0x16, D=0x07 */
+    return mapping_left_stick_ex(keys, 0x1A, 0x16, 0x04, 0x07, out_x, out_y);
 }
 
 uint32_t mapping_buttons_ex(const uint8_t keys[6], uint8_t modifiers,

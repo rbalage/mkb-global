@@ -41,6 +41,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   mode on foot)
 
 ### Added
+- **Movement keys in binding profiles** (`movement.up/down/left/right`): AZERTY (`z/q/s/d`) and
+  arbitrary layouts; used for the on-foot left stick and the analog-mode coarse push
+- **Mouse side buttons** (`side1`/`side2`) are applied at runtime (five-button profiles)
 - **Config notifications:** saving a setting on the dashboard shows a PS5 system notification with
   only the values that actually changed (e.g. `sensitivity 7.8`)
 - **Payload Manager source + logo:** `pldmgr/repo.json` and `pldmgr/icons.json` (base64 SVG), so the

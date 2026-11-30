@@ -68,7 +68,8 @@ def validate_profile(p, path):
     if not isinstance(p, dict):
         return [f"{where}: top level must be an object"]
     check_keys(p, ["schema", "id", "name", "author", "description", "game",
-                   "mouse", "keys", "modifiers", "mouse_buttons", "vehicle", "tags"],
+                   "mouse", "keys", "modifiers", "mouse_buttons", "vehicle",
+                   "movement", "tags"],
                where, errs)
     for req in ("schema", "id", "name", "keys"):
         if req not in p:
@@ -173,6 +174,17 @@ def validate_profile(p, path):
             for k, v in veh.items():
                 if not key_name_ok(v):
                     errs.append(f"{where}.vehicle.{k}: unknown HID usage")
+
+    movement = p.get("movement")
+    if movement is not None:
+        if not isinstance(movement, dict):
+            errs.append(f"{where}: movement must be an object")
+        else:
+            check_keys(movement, ["up", "down", "left", "right"],
+                       where + ".movement", errs)
+            for k, v in movement.items():
+                if not key_name_ok(v):
+                    errs.append(f"{where}.movement.{k}: unknown HID usage")
 
     tags = p.get("tags")
     if tags is not None:
