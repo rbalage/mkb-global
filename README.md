@@ -59,8 +59,8 @@ virtual-device interface exists.
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
 
 > **Vehicle detection:** for GTA VI the payload reads the game's own on-foot/in-vehicle flag
-> ([details](docs/GTA6.md)) and switches automatically; `V` remains as a manual fallback and
-> disables auto for the session. Other titles use the toggle until their offsets are known.
+> ([details](docs/GTA6.md)) and switches automatically; `V` is a temporary 8-second manual
+> override. Other titles keep the manual mode until `V` is pressed again.
 
 ## See it in action
 
@@ -69,6 +69,19 @@ Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.
 A short clip of aiming, driving and menu input with a mouse and keyboard, captured on firmware
 11.20. The video was re-encoded and stripped of all metadata (device, location, timestamps)
 before upload.
+
+## Screenshots
+
+Dashboard preview (host build — same UI as on the console; full page:
+[`dashboard.png`](docs/assets/dashboard.png)).
+
+![Dashboard](docs/assets/dashboard-top.png)
+
+<p align="center">
+  <img src="docs/assets/dashboard-profiles.png" width="31%" alt="Profile editor: movement keys, mouse buttons, key rows">
+  <img src="docs/assets/dashboard-community.png" width="31%" alt="Community profiles with checksum install">
+  <img src="docs/assets/dashboard-help.png" width="31%" alt="In-dashboard how-to">
+</p>
 
 ## How it works
 

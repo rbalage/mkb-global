@@ -36,8 +36,9 @@ Polling is 250 ms; a change resets the aim filter so the stick does not glide in
 auto = 1   # 1 = read the game flag, 0 = manual V toggle only
 ```
 
-Pressing `V` always toggles manually and **disables auto for the session** (the log says so), so
-the fallback never fights the automatic path.
+Pressing `V` toggles manually for **8 seconds**; auto detection resumes afterwards, so the fallback
+never leaves the payload stuck in the wrong mode. An explicit `[bindings] active` profile is
+independent of this override.
 
 ## Hotwiring and other stick mini-games
 
