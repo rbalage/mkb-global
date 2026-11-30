@@ -41,6 +41,7 @@ same endpoints and JSON model.
 | PUT | `/api/bindings/<id>` | validate and save a profile (id must match) |
 | DELETE | `/api/bindings/<id>` | remove a profile |
 | POST | `/api/bindings/<id>/activate` | set `[bindings] active` and hot-apply |
+| POST | `/api/bindings/auto` | clear `[bindings] active` (automatic selection by title) |
 
 ### `GET /api/state`
 

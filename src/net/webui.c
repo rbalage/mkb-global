@@ -120,6 +120,8 @@ static const char k_index_html[] =
     "<span id=\"savestate\" class=\"k\"></span></div></div>"
     "<div class=\"card\"><h2>Profiles</h2>"
     "<div id=\"profiles\" class=\"k\">–</div>"
+    "<div class=\"row\"><span><button id=\"pauto\">Auto by title</button></span>"
+    "<span id=\"autostate\" class=\"k\"></span></div>"
     "<div class=\"row\"><span class=\"k\">Import or edit JSON</span></div>"
     "<textarea id=\"profjson\" rows=\"8\" spellcheck=\"false\" "
     "placeholder=\"{ &quot;schema&quot;: 1, &quot;id&quot;: ... }\"></textarea>"    "<div class=\"row\"><span class=\"k\">New profile</span>"
@@ -214,6 +216,9 @@ static const char k_index_html[] =
     "if(act==='edit'){const r=await fetch(q('/api/bindings/'+encodeURIComponent(id)));const txt=await r.text();el('profjson').value=txt;try{renderEditor(JSON.parse(txt));}catch(e){}el('pstate').textContent='editing '+id;}"
     "if(act==='del'){if(!confirm('Delete '+id+'?'))return;await fetch(q('/api/bindings/'+encodeURIComponent(id)),{method:'DELETE',headers:{'X-Mkb-Token':T}});}"
     "loadProfiles();});"
+    "el('pauto').addEventListener('click',async()=>{"
+    "const r=await fetch(q('/api/bindings/auto'),{method:'POST',headers:{'X-Mkb-Token':T}});"
+    "el('autostate').textContent=r.ok?'automatic selection on':'error '+r.status;loadProfiles();});"
     "el('psave').addEventListener('click',async()=>{let prof;try{prof=JSON.parse(el('profjson').value);}catch(e){el('pstate').textContent='invalid JSON';return;}if(!prof.id){el('pstate').textContent='missing id';return;}"
     "const r=await fetch(q('/api/bindings/'+encodeURIComponent(prof.id)),{method:'PUT',headers:{'Content-Type':'application/json','X-Mkb-Token':T},body:JSON.stringify(prof,null,2)});"
     "el('pstate').textContent=r.ok?'saved':(r.status===401?'token required — enter it above':'error '+r.status+': '+(await r.text()).slice(0,80));loadProfiles();});"
@@ -742,6 +747,18 @@ static void handle_binding_delete(const webui_ctx_t *ctx, const char *id, http_r
     json_ok(res, out, sizeof(out) - 1);
 }
 
+static void handle_binding_auto(const webui_ctx_t *ctx, http_response_t *res)
+{
+    if (!ctx || !ctx->allow_write) { json_error(res, 403, "write disabled"); return; }
+    if (!ctx->config_path) { json_error(res, 500, "no config"); return; }
+    if (cfg_load(&g_cfg, ctx->config_path) != 0) { json_error(res, 500, "config unreadable"); return; }
+    if (cfg_set(&g_cfg, "bindings", "active", "") != 0) { json_error(res, 500, "config full"); return; }
+    if (cfg_save(&g_cfg, ctx->config_path) != 0) { json_error(res, 500, "save failed"); return; }
+    log_info("bindings: automatic selection enabled from the dashboard");
+    static const char out[] = "{\"ok\":true,\"active\":\"\"}";
+    json_ok(res, out, sizeof(out) - 1);
+}
+
 static void handle_binding_activate(const webui_ctx_t *ctx, const char *id,
                                     http_response_t *res)
 {
@@ -797,6 +814,10 @@ void webui_handler(const http_request_t *req, http_response_t *res, void *ctx)
     }
     if (!strcmp(req->path, "/api/bindings") && !strcmp(req->method, "GET")) {
         handle_bindings_list(wctx, res);
+        return;
+    }
+    if (!strcmp(req->path, "/api/bindings/auto") && !strcmp(req->method, "POST")) {
+        handle_binding_auto(wctx, res);
         return;
     }
     if (strncmp(req->path, "/api/bindings/", 14) == 0) {

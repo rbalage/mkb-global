@@ -38,9 +38,10 @@
 - [x] Browser-side download + SHA-256 verification + install (no TLS in the payload)
 - [x] Movement keys in the profile (`movement.*`) for AZERTY and custom layouts
 - [x] Mouse side buttons (side1/side2) in the profile
-- [ ] **Generic per-title auto-selection**: read the foreground title id and load
-      `<title_id>.json` (currently GTA VI-only through the vehicle watcher)
-      — [#9](https://github.com/rbalage/mkb-global/issues/9)
+- [x] **Generic per-title auto-selection**: reads the running app title id
+      (`sceSystemServiceGetAppIdOfRunningBigApp` + `GetAppTitleId`) and loads `<title_id>.json`
+      or a matching `game.title_id` profile; GTA VI watcher remains a fallback.
+      Hardware test pending — [#9](https://github.com/rbalage/mkb-global/issues/9)
 - [x] **Full dashboard editor**: movement + mouse-button sections, per-key rows, new-profile
       wizard — [#10](https://github.com/rbalage/mkb-global/issues/10) (hardware UI test pending)
 - [ ] Seed profiles for common genres (third-person, racing, shooter)

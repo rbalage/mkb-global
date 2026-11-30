@@ -41,6 +41,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   mode on foot)
 
 ### Added
+- **Generic per-title profile auto-selection**: the payload reads the running big-app title id
+  (read-only system service) and loads the matching profile for **any** game; the GTA VI watcher
+  remains a fallback. Manual `[bindings] active` still wins. Hardware validation pending.
+- **Auto-by-title button** in the dashboard: clears the explicit active profile and returns to
+  automatic selection for the running game
 - **Dashboard profile editor**: new-profile wizard (id/name/title, starts from the current profile
   or the default), movement key capture, mouse-button mapping with analog values, per-key rows with
   delete, plus the existing raw JSON view and key capture

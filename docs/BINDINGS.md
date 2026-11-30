@@ -49,7 +49,7 @@ Resolution order when a game starts:
 bundled defaults
   → [bindings] active = <id>                (implemented; dashboard/API)
   → [bindings] auto: <title_id>.json, or any profile whose game.title_id matches
-                                              (implemented for GTA VI; generic titles planned)
+                                              (implemented for all titles; hardware test pending)
   → community profile installed via the UI  (implemented; browser + SHA-256)
   → /data/mkb/config.ini [profile:<title_id>] (legacy, still honoured)
 ```

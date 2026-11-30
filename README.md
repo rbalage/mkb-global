@@ -54,7 +54,7 @@ virtual-device interface exists.
 | Configuration editing in the UI (aim + analog gain, hot reload) | ✅ v0.3 W2 |
 | Binding profiles: JSON store, `GET/PUT/DELETE /api/bindings`, activate, import/edit in the UI | ✅ |
 | Key capture + community install (SHA-256 verified) in the UI | ✅ |
-| Automatic profile switch for **other** titles (generic title detection) | 🧭 planned (#9) |
+| Automatic profile switch by title id (all games) | 🟡 implemented, hardware test pending (#9) |
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
 
@@ -94,8 +94,8 @@ Two profiles ship in [`bindings/`](bindings/):
 Any other game can get its own profile: create/import one in the dashboard (**Profiles** card →
 edit JSON or paste a profile), set `game.title_id`, and activate it. The dashboard's key capture
 adds keyboard bindings; movement keys (`movement.up/down/left/right`) support AZERTY and other
-layouts. Automatic selection by title is currently GTA VI-only (generic title detection is on the
-roadmap); for other titles, activate the profile from the dashboard.
+layouts. Automatic selection by title works for any game through the console's running-app API
+(implemented; hardware validation pending); an explicit `[bindings] active` profile always wins.
 
 ## Default bindings
 

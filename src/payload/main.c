@@ -29,6 +29,7 @@
 #include <sys/stat.h>
 
 #include "app/gta6.h"
+#include "app/title.h"
 #include "app/state.h"
 #include "common/log.h"
 #include "common/notify.h"
@@ -418,6 +419,8 @@ static int mode_run(const char *config_path, const char *secs_arg)
     binding_defaults(&bind);
     char active_id[64] = "";
     char auto_title[16] = "";
+    char bind_path[512] = "";
+    int title_tick = 0;
     bool bind_auto = have_cfg ? cfg_bool(&file, "bindings", "auto", true) : true;
     bool bind_apply_mouse = have_cfg ? cfg_bool(&file, "bindings", "apply_mouse", true) : true;
     time_t bind_mtime = 0;
@@ -431,6 +434,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
         char berr[160];
         if (binding_load_file(bp, &bind, berr, sizeof(berr)) == 0) {
             if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
+            snprintf(bind_path, sizeof(bind_path), "%s", bp);
             struct stat st;
             if (stat(bp, &st) == 0) bind_mtime = st.st_mtime;
             log_info("bindings: active '%s' (%zu keys, %s)", bind.id, bind.key_count, bind.name);
@@ -930,15 +934,13 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 }
             }
 
-            /* the active profile file may be edited directly (API or FTP) */
-            if (active_id[0]) {
-                char bp[512];
-                snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, active_id);
+            /* the loaded profile file may be edited directly (API or FTP) */
+            if (bind_path[0]) {
                 struct stat st;
-                if (stat(bp, &st) == 0 && st.st_mtime != bind_mtime) {
+                if (stat(bind_path, &st) == 0 && st.st_mtime != bind_mtime) {
                     binding_t nb;
                     char berr[160];
-                    if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
+                    if (binding_load_file(bind_path, &nb, berr, sizeof(berr)) == 0) {
                         bind = nb;
                         bind_mtime = st.st_mtime;
                         log_info("bindings: reloaded '%s' (%zu keys)", bind.id, bind.key_count);
@@ -948,25 +950,44 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 }
             }
 
-            /* title-based auto-selection (GTA VI for now; only without an
-             * explicit [bindings] active profile) */
-            if (bind_auto && !active_id[0]) {
+            /* title-based auto-selection for every game (read-only system API) */
+            if (bind_auto && !active_id[0] && ++title_tick >= 2) {
+                title_tick = 0;
                 char title[16];
-                if (gta6_watch_title(title) && strcmp(title, auto_title) != 0) {
-                    char bp[512];
-                    snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, title);
-                    binding_t nb;
-                    char berr[160];
-                    int loaded = binding_load_file(bp, &nb, berr, sizeof(berr)) == 0;
-                    if (!loaded)
-                        loaded = binding_find_for_title(bindings_dir, title, &nb,
-                                                        berr, sizeof(berr)) == 0;
-                    if (loaded) {
-                        bind = nb;
-                        if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
-                        log_info("bindings: auto-selected '%s' for %s", bind.id, title);
+                bool running = title_running(title);
+                if (!running) running = gta6_watch_title(title);   /* FW fallback */
+                const char *want = running ? title : "";
+                if (strcmp(want, auto_title) != 0) {
+                    if (running) {
+                        char bp[512];
+                        snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, title);
+                        binding_t nb;
+                        char berr[160];
+                        int loaded = binding_load_file(bp, &nb, berr, sizeof(berr)) == 0;
+                        if (!loaded) {
+                            loaded = binding_find_for_title(bindings_dir, title, &nb,
+                                                            berr, sizeof(berr)) == 0;
+                            if (loaded) snprintf(bp, sizeof(bp), "%s/%s.json",
+                                                 bindings_dir, nb.id);
+                        }
+                        if (loaded) {
+                            bind = nb;
+                            if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
+                            snprintf(bind_path, sizeof(bind_path), "%s", bp);
+                            struct stat st;
+                            bind_mtime = (stat(bind_path, &st) == 0) ? st.st_mtime : 0;
+                            log_info("bindings: auto-selected '%s' for %s", bind.id, title);
+                        } else {
+                            binding_defaults(&bind);
+                            bind_path[0] = '\0';
+                            log_info("bindings: no profile for %s, built-in layout", title);
+                        }
+                    } else {
+                        binding_defaults(&bind);
+                        bind_path[0] = '\0';
+                        log_info("bindings: game closed, built-in layout");
                     }
-                    snprintf(auto_title, sizeof(auto_title), "%s", title);
+                    snprintf(auto_title, sizeof(auto_title), "%s", want);
                 }
             }
 
@@ -982,6 +1003,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                          cfg_str(&file, "bindings", "active", ""));
                 if (strcmp(want_id, active_id) != 0) {
                     snprintf(active_id, sizeof(active_id), "%s", want_id);
+                    auto_title[0] = '\0';   /* re-evaluate auto when it is cleared */
                     if (active_id[0]) {
                         char bp[512];
                         snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, active_id);
@@ -990,6 +1012,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                         if (binding_load_file(bp, &nb, berr, sizeof(berr)) == 0) {
                             bind = nb;
                             if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
+                            snprintf(bind_path, sizeof(bind_path), "%s", bp);
                             struct stat st;
                             bind_mtime = (stat(bp, &st) == 0) ? st.st_mtime : 0;
                             log_info("bindings: switched to '%s' (%zu keys)", bind.id, bind.key_count);
@@ -1000,6 +1023,7 @@ static int mode_run(const char *config_path, const char *secs_arg)
                         }
                     } else {
                         binding_defaults(&bind);
+                        bind_path[0] = '\0';
                         bind_mtime = 0;
                         log_info("bindings: back to the built-in layout");
                     }

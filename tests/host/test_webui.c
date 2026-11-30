@@ -207,6 +207,11 @@ int main(void)
                   NULL, buf, sizeof(buf)) > 0);
     CHECK(strstr(buf, "\"ok\":true") != NULL);
 
+    /* back to automatic title selection */
+    CHECK(request((uint16_t)port, "POST", "/api/bindings/auto", "t0k",
+                  NULL, buf, sizeof(buf)) > 0);
+    CHECK(strstr(buf, "\"ok\":true") != NULL);
+
     /* invalid profile and id mismatch are rejected */
     CHECK(request((uint16_t)port, "PUT", "/api/bindings/web-test", "t0k",
                   "{\"schema\":1,\"id\":\"web-test\",\"name\":\"x\","
