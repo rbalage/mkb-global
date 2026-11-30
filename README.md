@@ -28,8 +28,10 @@ A PS5 payload that registers a **virtual DualSense** through the console's own v
 interface and feeds it from a USB mouse and keyboard. The system sees a normal controller, so
 the input reaches **every game** — no per-title patching, no code injection, no firmware edits.
 
-Validated on firmware 11.20; the approach is firmware-agnostic as long as the virtual-device
-interface exists.
+It ships with a **GTA VI profile that loads automatically** and a generic baseline; **any other
+game can get a custom profile**, created or imported in the dashboard and activated with one
+click. Validated on firmware 11.20; the approach is firmware-agnostic as long as the
+virtual-device interface exists.
 
 ## Features
 
@@ -41,9 +43,10 @@ interface exists.
 | HID report-descriptor parser | ✅ |
 | Mouse aim: velocity model (fps-independent), radial shaping, ADS, dead zone, smoothing, vertical ratio | ✅ |
 | Absolute stick mode for mini-games (GTA VI hotwiring, lockpicking): hold `Left Alt` | ✅ |
-| WASD movement, key bindings, modifier bindings | ✅ |
+| WASD movement (AZERTY/custom keys via the profile), key + modifier bindings | ✅ |
 | Vehicle mode (throttle/brake/steer, mouse look) | ✅ manual (`V`) and **automatic** for GTA VI (experimental) |
-| Per-title profiles + hot reload | ✅ |
+| JSON binding profiles + hot reload | ✅ |
+| Shipped profiles: GTA VI (auto-selected) + generic baseline | ✅ |
 | Safety guards (stuck key, pad re-registration) | ✅ |
 | In-game overlay menu | 🧭 planned |
 | Community binding hub + download | 🧭 planned |
@@ -51,7 +54,7 @@ interface exists.
 | Configuration editing in the UI (aim + analog gain, hot reload) | ✅ v0.3 W2 |
 | Binding profiles: JSON store, `GET/PUT/DELETE /api/bindings`, activate, import/edit in the UI | ✅ |
 | Key capture + community install (SHA-256 verified) in the UI | ✅ |
-| Automatic profile switch by title id | 🧭 planned |
+| Automatic profile switch for **other** titles (generic title detection) | 🧭 planned (#9) |
 
 Roadmap and design notes: [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/BINDINGS.md`](docs/BINDINGS.md).
 
