@@ -41,6 +41,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   mode on foot)
 
 ### Added
+- **Dashboard profile editor**: new-profile wizard (id/name/title, starts from the current profile
+  or the default), movement key capture, mouse-button mapping with analog values, per-key rows with
+  delete, plus the existing raw JSON view and key capture
 - **Movement keys in binding profiles** (`movement.up/down/left/right`): AZERTY (`z/q/s/d`) and
   arbitrary layouts; used for the on-foot left stick and the analog-mode coarse push
 - **Mouse side buttons** (`side1`/`side2`) are applied at runtime (five-button profiles)

@@ -18,7 +18,8 @@
   value for triggers).
 - Shipped profiles: `gta6.json` (tuned on GTA VI, auto-selected for `PPSA38500`) and
   `ps5-default.json` (generic GTA-oriented baseline). Any game can have a custom profile; create
-  or import it in the dashboard and activate it. Automatic selection for titles other than GTA VI
+  or import it in the dashboard and activate it. The Profiles card has a new-profile wizard,
+  movement-key capture, mouse-button mapping and per-key rows. Automatic selection for titles other than GTA VI
   is planned.
 - The dashboard lists profiles and can activate, edit, delete and import them
   (`GET/PUT/DELETE /api/bindings/<id>`, `POST /api/bindings/<id>/activate`)

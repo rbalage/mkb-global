@@ -41,8 +41,8 @@
 - [ ] **Generic per-title auto-selection**: read the foreground title id and load
       `<title_id>.json` (currently GTA VI-only through the vehicle watcher)
       — [#9](https://github.com/rbalage/mkb-global/issues/9)
-- [ ] **Full dashboard editor**: movement + mouse-button sections, per-action rows, new-profile
-      wizard — [#10](https://github.com/rbalage/mkb-global/issues/10)
+- [x] **Full dashboard editor**: movement + mouse-button sections, per-key rows, new-profile
+      wizard — [#10](https://github.com/rbalage/mkb-global/issues/10) (hardware UI test pending)
 - [ ] Seed profiles for common genres (third-person, racing, shooter)
 - [ ] Submission + review flow (issue form → PR, CI schema validation)
 - [ ] “Report a broken binding” path
