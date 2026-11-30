@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "id": "third-person",
+  "name": "Third-person action (generic)",
+  "author": "mkb-global",
+  "description": "Generic third-person action layout: WASD, mouse aim, R2 fire, L2 aim, Shift sprint (L3), Ctrl crouch (Circle). A starting point for games without a dedicated profile.",
+  "game": {
+    "title_id": "*"
+  },
+  "mouse": {
+    "sensitivity": 6.0,
+    "ads_multiplier": 0.45,
+    "curve": 1.0,
+    "deadzone": 0.5,
+    "max_step": 127,
+    "y_ratio": 100,
+    "smoothing": 0.6,
+    "invert_y": false
+  },
+  "keys": [
+    {
+      "key": "space",
+      "button": "cross",
+      "note": "jump / handbrake"
+    },
+    {
+      "key": "tab",
+      "button": "touchpad",
+      "note": "map"
+    },
+    {
+      "key": "escape",
+      "button": "options",
+      "note": "pause"
+    },
+    {
+      "key": "enter",
+      "button": "create",
+      "note": "share / photo"
+    },
+    {
+      "key": "m",
+      "button": "ps",
+      "note": "system menu"
+    },
+    {
+      "key": "up",
+      "button": "up",
+      "note": "d-pad up"
+    },
+    {
+      "key": "down",
+      "button": "down",
+      "note": "d-pad down"
+    },
+    {
+      "key": "left",
+      "button": "left",
+      "note": "d-pad left"
+    },
+    {
+      "key": "right",
+      "button": "right",
+      "note": "d-pad right"
+    },
+    {
+      "key": "e",
+      "button": "square",
+      "note": "melee / interact"
+    },
+    {
+      "key": "f",
+      "button": "triangle",
+      "note": "interact / enter vehicle"
+    },
+    {
+      "key": "c",
+      "button": "r1",
+      "note": "cover"
+    },
+    {
+      "key": "g",
+      "button": "r3",
+      "note": "look behind"
+    }
+  ],
+  "modifiers": {
+    "shift": "l3",
+    "ctrl": "circle"
+  },
+  "mouse_buttons": {
+    "left": {
+      "pad": "r2",
+      "analog": 255
+    },
+    "right": {
+      "pad": "l2",
+      "analog": 255
+    },
+    "middle": {
+      "pad": "l1"
+    }
+  },
+  "movement": {
+    "up": "w",
+    "down": "s",
+    "left": "a",
+    "right": "d"
+  },
+  "tags": [
+    "generic",
+    "third-person"
+  ],
+  "vehicle": {
+    "throttle": "w",
+    "brake": "s",
+    "steer_left": "a",
+    "steer_right": "d"
+  }
+}

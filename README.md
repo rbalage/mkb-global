@@ -85,11 +85,12 @@ before upload.
 
 ## Profiles: GTA VI by default, any game with a custom profile
 
-Two profiles ship in [`bindings/`](bindings/):
+Five profiles ship in [`bindings/`](bindings/):
 
-- **`gta6.json`** — the profile tuned on GTA VI (`PPSA38500`), auto-selected when the game is
-  detected.
+- **`gta6.json`** — tuned on GTA VI (`PPSA38500`), auto-selected when the game is detected.
 - **`ps5-default.json`** — the same GTA-oriented layout as a generic baseline (`title_id: *`).
+- **`third-person.json`**, **`shooter.json`**, **`racing.json`** — starting points for those genres
+  (the racing one uses manual `V` vehicle mode).
 
 Any other game can get its own profile: create/import one in the dashboard (**Profiles** card →
 edit JSON or paste a profile), set `game.title_id`, and activate it. The dashboard's key capture
@@ -148,7 +149,8 @@ make -C tools/sim check          # aim golden files
 | [docs/SAFETY.md](docs/SAFETY.md) | risks, rollback, recovery |
 | [docs/VDI.md](docs/VDI.md) | virtual-device interface notes |
 | [docs/TESTPLAN.md](docs/TESTPLAN.md) | milestone test matrix |
-| [docs/AUDIT-2026-11-29.md](docs/AUDIT-2026-11-29.md) | full code audit, bug hunt and accepted risks |
+| [docs/AUDIT-2026-11-29.md](docs/AUDIT-2026-11-29.md) | first full code audit, bug hunt and accepted risks |
+| [docs/AUDIT-2026-11-30.md](docs/AUDIT-2026-11-30.md) | v0.4 audit (title auto-select, editor, golden aim) |
 | [docs/PAYLOAD-MANAGER.md](docs/PAYLOAD-MANAGER.md) | Payload Manager source URL and logo |
 | [docs/HANDOFF.md](docs/HANDOFF.md) | live project state |
 | [CHANGELOG.md](CHANGELOG.md) | release history |

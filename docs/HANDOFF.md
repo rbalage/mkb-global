@@ -108,6 +108,15 @@ report hardening, bindings validation, cleanup paths) and 5 accepted risks docum
 Tests: 12 host suites (plain + ASan/UBSan), 500k parser fuzz inputs, static analyzer, payload
 build. Report: `docs/AUDIT-2026-11-29.md`.
 
+## v0.4 (unreleased, 2026-11-30)
+
+Implemented offline: generic per-title auto-selection (`app/title.c`, read-only system API,
+2 s poll, GTA VI watcher fallback, explicit active profile wins, auto-by-title button), the
+structured dashboard profile editor (new-profile wizard, movement capture, mouse buttons, key
+rows), profile movement keys (AZERTY), mouse side buttons, five seed profiles, and the hub
+submission/broken-binding issue forms with a review flow. Audit: `docs/AUDIT-2026-11-30.md`.
+The new build is **not deployed** (console was off); hardware validation is the next step.
+
 ## Next console session
 
 - Upload the new payload (slot + `/data/mkb/`) and the profiles:

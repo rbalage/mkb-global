@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
 ## [0.3.1] — 2026-11-29
 
 ### Fixed
+- **Golden aim test** now runs the production velocity model (the simulator used the legacy
+  delta model); golden output regenerated
+- **Dashboard wizard**: id length matches the server limit, stale `game.name`/`versions` are
+  cleared for a new title, and movement capture refuses to run without a loaded profile
+- **Hub metadata**: the `binding` issue label exists; audit/README statements about title
+  auto-selection updated
 - **HTTP:** read the full `Content-Length` body (profile PUTs split across TCP segments were
   truncated); headers are no longer parsed from the body; 413 for oversized bodies, 400 for
   incomplete ones; constant-time token compare; `shutdown()` before `close()` on stop
@@ -41,6 +47,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) · Versioning: 
   mode on foot)
 
 ### Added
+- **Seed profiles**: `third-person`, `shooter`, `racing` (plus `ps5-default` and `gta6`) in the
+  hub index
+- **Hub review flow**: binding-submission and broken-binding issue forms, CI validation and a
+  maintainer checklist in `bindings/README.md`
 - **Generic per-title profile auto-selection**: the payload reads the running big-app title id
   (read-only system service) and loads the matching profile for **any** game; the GTA VI watcher
   remains a fallback. Manual `[bindings] active` still wins. Hardware validation pending.

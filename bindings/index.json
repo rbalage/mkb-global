@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-11-29",
+  "updated": "2026-11-30",
   "profiles": [
     {
       "id": "gta6",
@@ -19,6 +19,33 @@
       "version": "1.0.0",
       "file": "ps5-default.json",
       "sha256": "3432ed5f5dc8dd5997d56c306dbe7e3446c1527bfbdc1b5f9666f2dc7badd86f"
+    },
+    {
+      "id": "racing",
+      "name": "Racing (generic, press V for vehicle mode)",
+      "title_id": "*",
+      "author": "mkb-global",
+      "version": "1.0.0",
+      "file": "racing.json",
+      "sha256": "18f17b3774b663b277ca881b4263e8277f3eb89a2ddc5d15e9aadc402cf2c7b5"
+    },
+    {
+      "id": "shooter",
+      "name": "Shooter (generic, FPS/TPS)",
+      "title_id": "*",
+      "author": "mkb-global",
+      "version": "1.0.0",
+      "file": "shooter.json",
+      "sha256": "4b993c7031ff4f85b7d0151add904faef765100da8f1c91634a6018d4eb5e39e"
+    },
+    {
+      "id": "third-person",
+      "name": "Third-person action (generic)",
+      "title_id": "*",
+      "author": "mkb-global",
+      "version": "1.0.0",
+      "file": "third-person.json",
+      "sha256": "0796b6a8858b912280f19b5dc3e48c0097610330e8fdefec8adec27f499729aa"
     }
   ]
 }

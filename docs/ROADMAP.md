@@ -32,7 +32,7 @@
 
 **Why before the overlay:** it delivers most of the value with zero graphics risk.
 
-## v0.4 — profiles for every game
+## v0.4 — profiles for every game (implemented; hardware validation pending)
 
 - [x] `bindings/index.json` with id, title id, author, version, checksum
 - [x] Browser-side download + SHA-256 verification + install (no TLS in the payload)
@@ -44,9 +44,9 @@
       Hardware test pending — [#9](https://github.com/rbalage/mkb-global/issues/9)
 - [x] **Full dashboard editor**: movement + mouse-button sections, per-key rows, new-profile
       wizard — [#10](https://github.com/rbalage/mkb-global/issues/10) (hardware UI test pending)
-- [ ] Seed profiles for common genres (third-person, racing, shooter)
-- [ ] Submission + review flow (issue form → PR, CI schema validation)
-- [ ] “Report a broken binding” path
+- [x] Seed profiles for common genres (third-person, shooter, racing)
+- [x] Submission + review flow (issue form → PR, CI schema validation)
+- [x] “Report a broken binding” path (issue form)
 
 ## v0.5 — automation and feel
 

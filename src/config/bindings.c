@@ -677,6 +677,24 @@ int binding_find_for_title(const char *dir, const char *title_id, binding_t *out
     return -1;
 }
 
+int binding_select_for_title(const char *dir, const char *title_id, binding_t *out,
+                             char *path, size_t path_len, char *err, size_t errlen)
+{
+    if (!dir || !title_id || !*title_id || !out) return -1;
+
+    char bp[512];
+    snprintf(bp, sizeof(bp), "%s/%s.json", dir, title_id);
+    if (binding_load_file(bp, out, err, errlen) == 0) {
+        if (path && path_len) snprintf(path, path_len, "%s", bp);
+        return 0;
+    }
+    if (binding_find_for_title(dir, title_id, out, err, errlen) == 0) {
+        if (path && path_len) snprintf(path, path_len, "%s/%s.json", dir, out->id);
+        return 0;
+    }
+    return -1;
+}
+
 int binding_save(const char *dir, const binding_t *b, const char *json,
                  char *err, size_t errlen)
 {

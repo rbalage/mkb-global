@@ -236,6 +236,27 @@ static int test_store(void)
     CHECK(!strcmp(found.id, "store-test"));
     CHECK(binding_find_for_title(dir, "PPSA99999", &found, err, sizeof(err)) != 0);
 
+    char selpath[256];
+    CHECK(binding_select_for_title(dir, "PPSA00001", &found, selpath, sizeof(selpath),
+                                   err, sizeof(err)) == 0);
+    CHECK(!strcmp(found.id, "store-test"));
+    CHECK(strstr(selpath, "store-test.json") != NULL);
+
+    /* a file named after the title id wins */
+    const char *direct =
+        "{\"schema\":1,\"id\":\"direct-test\",\"name\":\"Direct\",\"keys\":[]}";
+    char dpath[256];
+    snprintf(dpath, sizeof(dpath), "%s/PPSA12345.json", dir);
+    FILE *dfp = fopen(dpath, "w");
+    CHECK(dfp != NULL);
+    fputs(direct, dfp);
+    fclose(dfp);
+    CHECK(binding_select_for_title(dir, "PPSA12345", &found, selpath, sizeof(selpath),
+                                   err, sizeof(err)) == 0);
+    CHECK(!strcmp(found.id, "direct-test"));
+    CHECK(strstr(selpath, "PPSA12345.json") != NULL);
+    unlink(dpath);
+
     CHECK(binding_remove(dir, "store-test") == 0);
     CHECK(binding_list(dir, meta, 4) == 0);
     CHECK(binding_remove(dir, "store-test") != 0);

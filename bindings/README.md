@@ -26,6 +26,19 @@ gta6-vehicle.json
 5. **Nothing else:** a profile is data; it must not contain code, URLs to executables,
    or instructions to download anything.
 
+## Submission and review flow
+
+1. **Submit** through the *Binding submission* issue (paste the JSON) or open a PR that adds
+   `bindings/<id>.json` and updates `index.json`.
+2. **CI** runs `scripts/validate_bindings.py` on every push and pull request: schema checks,
+   duplicate ids, index checksums.
+3. **Maintainer review** uses the checklist below; ask for the game version and firmware when
+   missing.
+4. **Publish:** merge to `main`; the dashboard's Community card reads `index.json` and the files
+   directly. For a local refresh use `python3 scripts/validate_bindings.py --update`.
+5. **Broken binding:** open the *Broken binding* issue with the profile id, game version and the
+   log excerpt. Fix → PR; if the game changed, bump the profile `version` and note it.
+
 ## Review checklist (maintainers)
 
 - [ ] JSON validates against `schema.json`

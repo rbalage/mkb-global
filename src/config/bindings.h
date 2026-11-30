@@ -67,6 +67,11 @@ int binding_list(const char *dir, binding_meta_t *out, size_t max);
 /* Finds the first profile whose game.title_id matches. */
 int binding_find_for_title(const char *dir, const char *title_id, binding_t *out,
                            char *err, size_t errlen);
+
+/* Auto-selection: <dir>/<title_id>.json first, then any profile whose
+ * game.title_id matches. On success `path` receives the file actually loaded. */
+int binding_select_for_title(const char *dir, const char *title_id, binding_t *out,
+                             char *path, size_t path_len, char *err, size_t errlen);
 int binding_save(const char *dir, const binding_t *b, const char *json,
                  char *err, size_t errlen);
 int binding_remove(const char *dir, const char *id);

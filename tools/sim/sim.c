@@ -7,9 +7,11 @@
  *
  * Fixture format (whitespace separated, '#' comments):
  *     dx dy ads
- * where ads is 0 or 1.
+ * where ads is 0 or 1. One line = one 8 ms injection frame; the simulator uses
+ * the production velocity model (mouse_step_velocity), not the legacy delta
+ * model.
  *
- * Usage: sim [-c config.ini] [-t TITLEID] fixture
+ * Usage: sim [-c config.ini] [-t TITLEID] [-d dt_ms] fixture
  *
  * License: GPL-3.0-or-later
  */
@@ -26,10 +28,12 @@ int main(int argc, char **argv)
     const char *config_path = NULL;
     const char *title_id = NULL;
     const char *fixture = NULL;
+    float dt_ms = 8.0f;
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "-c") && i + 1 < argc) { config_path = argv[++i]; continue; }
         if (!strcmp(argv[i], "-t") && i + 1 < argc) { title_id = argv[++i]; continue; }
+        if (!strcmp(argv[i], "-d") && i + 1 < argc) { dt_ms = (float)atof(argv[++i]); continue; }
         if (argv[i][0] == '-') {
             fprintf(stderr, "unknown option: %s\n", argv[i]);
             return 2;
@@ -38,7 +42,7 @@ int main(int argc, char **argv)
     }
 
     if (!fixture) {
-        fprintf(stderr, "usage: sim [-c config.ini] [-t TITLEID] fixture\n");
+        fprintf(stderr, "usage: sim [-c config.ini] [-t TITLEID] [-d dt_ms] fixture\n");
         return 2;
     }
 
@@ -57,6 +61,7 @@ int main(int argc, char **argv)
 
     char line[256];
     mouse_acc_t acc = { 0 };
+    mouse_smooth_t st = { 0 };
     while (fgets(line, sizeof(line), fp)) {
         char *hash = strchr(line, '#');
         if (hash) *hash = '\0';
@@ -70,7 +75,7 @@ int main(int argc, char **argv)
         acc.ay += dy;
 
         uint8_t x, y;
-        mouse_step(&acc, &cfg, ads != 0, &x, &y);
+        mouse_step_velocity(&acc, &cfg, ads != 0, dt_ms, &st, &x, &y);
         printf("%u %u\n", x, y);
     }
     fclose(fp);

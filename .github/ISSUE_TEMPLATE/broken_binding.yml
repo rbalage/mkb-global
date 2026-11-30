@@ -1,0 +1,60 @@
+name: Broken binding
+description: A binding profile does not work as expected in a game
+title: "[binding] "
+labels: ["binding", "bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing. Please include the **profile id**, the exact game version and the
+        payload log around the failure. Remove IPs, tokens and account ids. See
+        `bindings/README.md` for the review flow.
+
+  - type: input
+    id: profile
+    attributes:
+      label: Profile id (or hub file)
+      placeholder: "gta6 / shooter / https://github.com/rbalage/mkb-global/blob/main/bindings/…"
+    validations:
+      required: true
+
+  - type: input
+    id: game
+    attributes:
+      label: Game and version
+      placeholder: "Grand Theft Auto VI — PPSA38500 — 01.002.001"
+    validations:
+      required: true
+
+  - type: input
+    id: payload
+    attributes:
+      label: Payload version / commit
+      placeholder: "v0.3.1 / 8f519a8"
+    validations:
+      required: true
+
+  - type: textarea
+    id: symptom
+    attributes:
+      label: What happens
+      description: Which key/button, what you expected, and whether it is on foot or in a vehicle.
+    validations:
+      required: true
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: The relevant lines from /data/mkb/mkb.log (remove tokens/IPs).
+      render: text
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I removed personal data (IPs, tokens, account ids) from the log.
+          required: true
+        - label: I can reproduce this on the payload version above.
+          required: true

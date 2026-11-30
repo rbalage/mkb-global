@@ -960,16 +960,11 @@ static int mode_run(const char *config_path, const char *secs_arg)
                 if (strcmp(want, auto_title) != 0) {
                     if (running) {
                         char bp[512];
-                        snprintf(bp, sizeof(bp), "%s/%s.json", bindings_dir, title);
                         binding_t nb;
                         char berr[160];
-                        int loaded = binding_load_file(bp, &nb, berr, sizeof(berr)) == 0;
-                        if (!loaded) {
-                            loaded = binding_find_for_title(bindings_dir, title, &nb,
-                                                            berr, sizeof(berr)) == 0;
-                            if (loaded) snprintf(bp, sizeof(bp), "%s/%s.json",
-                                                 bindings_dir, nb.id);
-                        }
+                        int loaded = binding_select_for_title(bindings_dir, title, &nb,
+                                                              bp, sizeof(bp),
+                                                              berr, sizeof(berr)) == 0;
                         if (loaded) {
                             bind = nb;
                             if (bind_apply_mouse) binding_mouse_apply(&cfg, &bind);
