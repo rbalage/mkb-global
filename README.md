@@ -18,6 +18,7 @@
   <img alt="license" src="https://img.shields.io/badge/license-GPL--3.0--or--later-2af0ff">
   <img alt="platform" src="https://img.shields.io/badge/platform-PS5-1f2a45">
   <img alt="status" src="https://img.shields.io/badge/status-beta-8b7cff">
+  <a href="https://github.com/rbalage/mkb-global/releases"><img alt="downloads" src="https://img.shields.io/github/downloads/rbalage/mkb-global/total?color=ff5ad0"></a>
 </p>
 
 ---
